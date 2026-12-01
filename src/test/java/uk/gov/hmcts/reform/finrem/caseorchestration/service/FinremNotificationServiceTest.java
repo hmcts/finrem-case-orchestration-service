@@ -21,6 +21,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.notificationrequest.F
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.notificationrequest.NotificationRequestMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.Barrister;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseDocument;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.DocumentCollectionItem;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.IntervenerOne;
@@ -33,6 +34,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.service.evidencemanagement.E
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.noc.solicitors.CheckSolicitorIsDigitalService;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -68,7 +70,6 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_BARRISTER_ACCESS_REMOVED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONSENTED_GENERAL_ORDER;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONSENTED_LIST_FOR_HEARING;
-import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONSENTED_NOTICE_OF_CHANGE;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONSENT_GENERAL_EMAIL;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONSENT_GENERAL_EMAIL_ATTACHMENT;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONSENT_ORDER_AVAILABLE;
@@ -86,7 +87,6 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_GENERAL_ORDER_CONSENT;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_HWF_SUCCESSFUL;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_INTERIM_HEARING;
-import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_NOTICE_OF_CHANGE;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_PREPARE_FOR_HEARING;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_UPDATE_FRC_COURT;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_UPDATE_FRC_SOL;
@@ -229,6 +229,9 @@ class FinremNotificationServiceTest {
 
     @Test
     void sendAssignToJudgeNotificationEmailToApplicantSolicitor() {
+        when(checkSolicitorIsDigitalService.isApplicantSolicitorDigital(consentedFinremCaseDetails.getCaseIdAsString()))
+            .thenReturn(false);
+
         notificationService.sendAssignToJudgeConfirmationEmailToApplicantSolicitor(consentedFinremCaseDetails);
 
         verify(finremNotificationRequestMapper).getNotificationRequestForApplicantSolicitor(consentedFinremCaseDetails, true);
@@ -386,7 +389,7 @@ class FinremNotificationServiceTest {
         when(finremNotificationRequestMapper.getNotificationRequestForGeneralEmail(consentedFinremCaseDetails))
             .thenReturn(mock(NotificationRequest.class));
 
-        notificationService.sendConsentGeneralEmail(consentedFinremCaseDetails, anyString());
+        notificationService.sendConsentGeneralEmail(consentedFinremCaseDetails, AUTH_TOKEN);
 
         verify(finremNotificationRequestMapper).getNotificationRequestForGeneralEmail(consentedFinremCaseDetails);
         verify(emailService).sendConfirmationEmail(any(), eq(FR_CONSENT_GENERAL_EMAIL));
@@ -394,24 +397,37 @@ class FinremNotificationServiceTest {
 
     @Test
     void sendGeneralEmailConsentedWithAttachment() {
-        FinremCaseData defaultFinremCaseData = getDefaultConsentedFinremCaseData();
-        defaultFinremCaseData.getGeneralEmailWrapper()
-            .setGeneralEmailUploadedDocument(CaseDocument.builder().documentBinaryUrl("binaryUrl").build());
-        FinremCaseDetails caseDetails = getConsentedFinremCaseDetails(defaultFinremCaseData);
+        byte[] documentContents = {1, 2, 3};
+        CaseDocument document = CaseDocument.builder()
+            .documentBinaryUrl("binaryUrl")
+            .build();
+
+        FinremCaseData caseData = getDefaultConsentedFinremCaseData();
+        caseData.getGeneralEmailWrapper()
+            .setGeneralEmailUploadedDocuments(List.of(DocumentCollectionItem.fromCaseDocument(document)));
+        FinremCaseDetails caseDetails = getConsentedFinremCaseDetails(caseData);
+
+        NotificationRequest notificationRequest = mock(NotificationRequest.class);
         when(finremNotificationRequestMapper.getNotificationRequestForGeneralEmail(caseDetails))
-            .thenReturn(mock(NotificationRequest.class));
+            .thenReturn(notificationRequest);
+        when(evidenceManagementDownloadService.getByteArray(document, AUTH_TOKEN))
+            .thenReturn(documentContents);
 
-        notificationService.sendConsentGeneralEmail(caseDetails, anyString());
+        notificationService.sendConsentGeneralEmail(caseDetails, AUTH_TOKEN);
 
-        verify(finremNotificationRequestMapper).getNotificationRequestForGeneralEmail(caseDetails);
-        verify(emailService).sendConfirmationEmail(any(), eq(FR_CONSENT_GENERAL_EMAIL_ATTACHMENT));
+        verify(notificationRequest).setDocumentContentsList(List.of(documentContents));
+        verify(emailService).sendConfirmationEmail(
+            notificationRequest,
+            FR_CONSENT_GENERAL_EMAIL_ATTACHMENT
+        );
     }
 
     @Test
     void shouldThrowExceptionIfDownloadGeneralEmailUploadedDocumentsFailWhenSendGeneralEmailConsented() {
         FinremCaseData defaultFinremCaseData = getDefaultConsentedFinremCaseData();
+        CaseDocument document = CaseDocument.builder().documentBinaryUrl("binaryUrl").build();
         defaultFinremCaseData.getGeneralEmailWrapper()
-            .setGeneralEmailUploadedDocument(CaseDocument.builder().documentBinaryUrl("binaryUrl").build());
+            .setGeneralEmailUploadedDocuments(List.of(DocumentCollectionItem.fromCaseDocument(document)));
         FinremCaseDetails caseDetails = getConsentedFinremCaseDetails(defaultFinremCaseData);
         when(finremNotificationRequestMapper.getNotificationRequestForGeneralEmail(caseDetails))
             .thenReturn(mock(NotificationRequest.class));
@@ -422,14 +438,15 @@ class FinremNotificationServiceTest {
             .isInstanceOf(HttpClientErrorException.class);
 
         verify(finremNotificationRequestMapper).getNotificationRequestForGeneralEmail(caseDetails);
-        verify(emailService, never()).sendConfirmationEmail(any(), eq(FR_CONSENT_GENERAL_EMAIL));
+        verify(emailService, never()).sendConfirmationEmail(any(), eq(FR_CONSENT_GENERAL_EMAIL_ATTACHMENT));
     }
 
     @Test
     void sendGeneralEmailContested() {
         when(finremNotificationRequestMapper.getNotificationRequestForGeneralEmail(contestedFinremCaseDetails))
             .thenReturn(mock(NotificationRequest.class));
-        notificationService.sendContestedGeneralEmail(contestedFinremCaseDetails, anyString());
+
+        notificationService.sendContestedGeneralEmail(contestedFinremCaseDetails, AUTH_TOKEN);
 
         verify(finremNotificationRequestMapper).getNotificationRequestForGeneralEmail(contestedFinremCaseDetails);
         verify(emailService).sendConfirmationEmail(any(), eq(FR_CONTESTED_GENERAL_EMAIL));
@@ -645,34 +662,6 @@ class FinremNotificationServiceTest {
 
         verify(finremNotificationRequestMapper).getNotificationRequestForRespondentSolicitor(contestedFinremCaseDetails);
         verify(emailService).sendConfirmationEmail(any(), eq(FR_CONTESTED_INTERIM_HEARING));
-    }
-
-    @Test
-    void givenContestedCaseWhenSendNoticeOfChangeEmailThenSendNoticeOfChangeContestedEmail() {
-        NotificationRequest notificationRequest = NotificationRequest.builder().build();
-        notificationRequest.setName(TEST_SOLICITOR_NAME);
-        notificationRequest.setNotificationEmail("test@test.com");
-        when(finremNotificationRequestMapper.getNotificationRequestForNoticeOfChange(any())).thenReturn(notificationRequest);
-        FinremCaseDetails caseDetails = getContestedFinremCaseDetails();
-
-        notificationService.sendNoticeOfChangeEmail(caseDetails);
-
-        verify(finremNotificationRequestMapper).getNotificationRequestForNoticeOfChange(caseDetails);
-        verify(emailService).sendConfirmationEmail(any(), eq(FR_CONTESTED_NOTICE_OF_CHANGE));
-    }
-
-    @Test
-    void givenConsentedCaseWhenSendNoticeOfChangeEmailThenSendNoticeOfChangeContestedEmail() {
-        NotificationRequest notificationRequest = NotificationRequest.builder().build();
-        notificationRequest.setName(TEST_SOLICITOR_NAME);
-        notificationRequest.setNotificationEmail("test@test.com");
-        when(finremNotificationRequestMapper.getNotificationRequestForNoticeOfChange(any())).thenReturn(notificationRequest);
-        FinremCaseDetails caseDetails = getConsentedFinremCaseDetails();
-
-        notificationService.sendNoticeOfChangeEmail(caseDetails);
-
-        verify(finremNotificationRequestMapper).getNotificationRequestForNoticeOfChange(caseDetails);
-        verify(emailService).sendConfirmationEmail(any(), eq(FR_CONSENTED_NOTICE_OF_CHANGE));
     }
 
     @Test

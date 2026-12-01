@@ -8,8 +8,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.PropertySource;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -23,6 +23,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.service.except
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.service.exceptions.SendEmailException;
 import uk.gov.service.notify.NotificationClientException;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +42,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.TEST_DIVORCE_CASE_NUMBER;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.TEST_SOLICITOR_EMAIL;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.TEST_SOLICITOR_NAME;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.TEST_SOLICITOR_REFERENCE;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.NotificationConstants.PHONE_OPENING_HOURS;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.TestConstants.APPLICANT_NAME;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.TestConstants.BARRISTER_REFERENCE_NUMBER;
@@ -75,6 +80,8 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_PREPARE_FOR_HEARING;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_PREPARE_FOR_HEARING_INTERVENER_SOL;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_VACATE_NOTIFICATION_SOLICITOR;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_DOCUMENTS_UPLOADED;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_HWF_SUCCESSFUL;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_INTERVENER_ADDED_EMAIL;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_INTERVENER_REMOVED_EMAIL;
@@ -101,6 +108,9 @@ class EmailServiceTest {
     @Value("${finrem.manageCase.baseurl}")
     private String manageCaseBaseUrl;
 
+    @Value("${finrem.citizen.login-url}")
+    private String citizenLoginUrl;
+
     @Value("#{${uk.gov.notify.email.templates}}")
     private Map<String, String> emailTemplates;
 
@@ -108,6 +118,9 @@ class EmailServiceTest {
     private Map<String, Map<String, String>> emailTemplateVars;
 
     private ArgumentCaptor<Map<String, Object>> templateFieldsArgumentCaptor = ArgumentCaptor.forClass(Map.class);
+
+    private ArgumentCaptor<String> referenceArgumentCaptor =
+        ArgumentCaptor.forClass(String.class);
 
     private NotificationRequest notificationRequest;
 
@@ -152,7 +165,10 @@ class EmailServiceTest {
             eq(emailTemplates.get(FR_HWF_SUCCESSFUL.name())),
             eq(TEST_SOLICITOR_EMAIL),
             eq(returnedTemplateVars),
-            anyString(), isNull());
+            referenceArgumentCaptor.capture(), isNull());
+
+        assertThat(referenceArgumentCaptor.getValue())
+            .startsWith(TEST_CASE_FAMILY_MAN_ID + "-");
     }
 
     @Test
@@ -462,6 +478,30 @@ class EmailServiceTest {
     }
 
     @Test
+    void shouldBuildTemplateVarsForCitizenDocumentUploadWhenCourtNameIsSet() {
+        setContestedData();
+        notificationRequest.setTimeOfSubmission("3:45pm");
+
+        Map<String, Object> returnedTemplateVars = emailService.buildTemplateVars(notificationRequest, FR_CUI_DOCUMENTS_UPLOADED.name());
+
+        assertEquals("3:45pm", returnedTemplateVars.get("timeOfSubmission"));
+        assertEquals(true, returnedTemplateVars.get("hasCourtName"));
+        assertEquals(citizenLoginUrl, returnedTemplateVars.get("citizenLoginUrl"));
+    }
+
+    @Test
+    void shouldBuildTemplateVarsForCitizenDocumentUploadWhenCourtNameIsNotSet() {
+        notificationRequest.setCaseType(CONTESTED);
+        notificationRequest.setTimeOfSubmission("3:45pm");
+
+        Map<String, Object> returnedTemplateVars = emailService.buildTemplateVars(notificationRequest, FR_CUI_DOCUMENTS_UPLOADED.name());
+
+        assertEquals("3:45pm", returnedTemplateVars.get("timeOfSubmission"));
+        assertEquals(false, returnedTemplateVars.get("hasCourtName"));
+        assertEquals(citizenLoginUrl, returnedTemplateVars.get("citizenLoginUrl"));
+    }
+
+    @Test
     void shouldBuildTemplateVarsWithCourtDataForConsented() {
         setConsentedData();
         notificationRequest.setContactCourtEmail("contact.court@test.com");
@@ -517,7 +557,7 @@ class EmailServiceTest {
     void shouldBuildTemplateVarsForGeneralEmailAttachmentConsented() {
         setConsentedData();
         notificationRequest.setGeneralEmailBody("test email body");
-        notificationRequest.setDocumentContents(new byte[5]);
+        notificationRequest.setDocumentContentsList(List.of(new byte[5]));
 
         Map<String, Object> returnedTemplateVars =
 
@@ -526,14 +566,15 @@ class EmailServiceTest {
         assertNull(returnedTemplateVars.get("courtName"));
         assertNull(returnedTemplateVars.get("courtEmail"));
         assertEquals("test email body", returnedTemplateVars.get("generalEmailBody"));
-        assertNotNull(returnedTemplateVars.get("link_to_file"));
+        assertEquals("yes", returnedTemplateVars.get("has_file_1"));
+        assertNotNull(returnedTemplateVars.get("link_to_file_1"));
     }
 
     @Test
     void shouldBuildTemplateVarsForGeneralEmailAttachmentContested() {
         setConsentedData();
         notificationRequest.setGeneralEmailBody("test email body");
-        notificationRequest.setDocumentContents(new byte[5]);
+        notificationRequest.setDocumentContentsList(List.of(new byte[5]));
 
         Map<String, Object> returnedTemplateVars =
 
@@ -542,7 +583,51 @@ class EmailServiceTest {
         assertNull(returnedTemplateVars.get("courtName"));
         assertNull(returnedTemplateVars.get("courtEmail"));
         assertEquals("test email body", returnedTemplateVars.get("generalEmailBody"));
-        assertNotNull(returnedTemplateVars.get("link_to_file"));
+        assertEquals("yes", returnedTemplateVars.get("has_file_1"));
+        assertNotNull(returnedTemplateVars.get("link_to_file_1"));
+    }
+
+    @Test
+    public void givenMoreThanTenDocuments_whenBuildTemplateVarsForGeneralEmailAttachment_thenThrowException() {
+        setConsentedData();
+        notificationRequest.setDocumentContentsList(
+            java.util.stream.IntStream.range(0, 11)
+                .mapToObj(i -> new byte[1])
+                .toList()
+        );
+
+        IllegalArgumentException exception = assertThrows(
+            IllegalArgumentException.class,
+            () -> emailService.buildTemplateVars(
+                notificationRequest,
+                FR_CONSENT_GENERAL_EMAIL_ATTACHMENT.name()
+            )
+        );
+
+        assertEquals("A maximum of 10 email attachments is supported", exception.getMessage());
+    }
+
+    @Test
+    public void givenZeroToTenDocuments_whenBuildTemplateVarsForGeneralEmailAttachment_thenFilesAreHandled() {
+        setConsentedData();
+
+        Map<String, Object> returnedTemplateVars =
+            emailService.buildTemplateVars(notificationRequest, FR_CONSENT_GENERAL_EMAIL_ATTACHMENT.name());
+
+        assertAttachmentPlaceholders(returnedTemplateVars, 0);
+
+        for (int numberOfDocuments = 0; numberOfDocuments <= 10; numberOfDocuments++) {
+            notificationRequest.setDocumentContentsList(
+                java.util.stream.IntStream.range(0, numberOfDocuments)
+                    .mapToObj(i -> new byte[5])
+                    .toList()
+            );
+
+            returnedTemplateVars =
+                emailService.buildTemplateVars(notificationRequest, FR_CONSENT_GENERAL_EMAIL_ATTACHMENT.name());
+
+            assertAttachmentPlaceholders(returnedTemplateVars, numberOfDocuments);
+        }
     }
 
     @Test
@@ -917,6 +1002,18 @@ class EmailServiceTest {
     }
 
     @Test
+    void givenSignInConfirmationTemplate_whenBuildingTemplateVars_thenAddsHasDivorceAccount() {
+        notificationRequest.setHasDivorceAccount(true);
+
+        Map<String, Object> returnedTemplateVars =
+            emailService.buildTemplateVars(notificationRequest, FR_CUI_SIGN_IN_CONFIRMATION.name());
+
+        assertThat(returnedTemplateVars)
+            .containsEntry("hasDivorceAccount", true)
+            .containsEntry("citizenLoginUrl", citizenLoginUrl);
+    }
+
+    @Test
     void shouldPopulateCourtInfoFromContestedContactedEmailsWhenSelectedCourtProvided() throws NotificationClientException {
         final NotificationRequest nr = NotificationRequest.builder()
             .caseType("contested")
@@ -999,5 +1096,17 @@ class EmailServiceTest {
         assertNull(returnedTemplateVars.get("courtName"));
         assertNull(returnedTemplateVars.get("courtEmail"));
         assertNull(returnedTemplateVars.get("generalEmailBody"));
+    }
+
+    private void assertAttachmentPlaceholders(Map<String, Object> templateVars, int numberOfDocuments) {
+        for (int i = 1; i <= 10; i++) {
+            assertEquals(i <= numberOfDocuments ? "yes" : "no", templateVars.get("has_file_" + i));
+
+            if (i <= numberOfDocuments) {
+                assertNotNull(templateVars.get("link_to_file_" + i));
+            } else {
+                assertEquals("", templateVars.get("link_to_file_" + i));
+            }
+        }
     }
 }

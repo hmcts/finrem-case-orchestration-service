@@ -13,27 +13,22 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.Schedule1OrMatrimonialAndCpList;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ScheduleOneWrapper;
-import uk.gov.hmcts.reform.finrem.caseorchestration.service.FeatureToggleService;
-import uk.gov.hmcts.reform.finrem.caseorchestration.service.GenerateCoverSheetService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.OnlineFormDocumentService;
-import uk.gov.hmcts.reform.finrem.caseorchestration.utils.AccessCodeGenerator;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.issueapplication.IssueApplicationService;
 
 @Slf4j
 @Service
-public class IssueApplicationContestedAboutToSubmitHandler extends FinremCallbackHandler {
+public class IssueApplicationContestedAboutToSubmitHandler extends FinremAboutToSubmitCallbackHandler {
 
     private final OnlineFormDocumentService onlineFormDocumentService;
-    private final GenerateCoverSheetService generateCoverSheetService;
-    private final FeatureToggleService featureToggleService;
+    private final IssueApplicationService issueApplicationService;
 
     public IssueApplicationContestedAboutToSubmitHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
                                                          OnlineFormDocumentService onlineFormDocumentService,
-                                                         GenerateCoverSheetService generateCoverSheetService,
-                                                         FeatureToggleService featureToggleService) {
+                                                         IssueApplicationService issueApplicationService) {
         super(finremCaseDetailsMapper);
         this.onlineFormDocumentService = onlineFormDocumentService;
-        this.generateCoverSheetService = generateCoverSheetService;
-        this.featureToggleService = featureToggleService;
+        this.issueApplicationService = issueApplicationService;
     }
 
     @Override
@@ -65,10 +60,6 @@ public class IssueApplicationContestedAboutToSubmitHandler extends FinremCallbac
                 .typeOfApplication(Schedule1OrMatrimonialAndCpList.MATRIMONIAL_AND_CIVIL_PARTNERSHIP_PROCEEDINGS).build());
         }
 
-        if (featureToggleService.isFinremCitizenUiEnabled()) {
-            AccessCodeGenerator.setAccessCode(caseDetails.getData());
-        }
-
         generateCoverSheets(caseDetails, userAuthorisation);
 
         return GenericAboutToStartOrSubmitCallbackResponse.<FinremCaseData>builder()
@@ -76,7 +67,6 @@ public class IssueApplicationContestedAboutToSubmitHandler extends FinremCallbac
     }
 
     private void generateCoverSheets(FinremCaseDetails caseDetails, String userAuthorisation) {
-        generateCoverSheetService.generateAndSetApplicantCoverSheet(caseDetails, userAuthorisation);
-        generateCoverSheetService.generateAndSetRespondentCoverSheet(caseDetails, userAuthorisation);
+        issueApplicationService.generateCoverSheets(caseDetails, userAuthorisation);
     }
 }

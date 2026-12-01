@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.mockito.MockedStatic;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.Address;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
@@ -16,11 +17,16 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.Organisation;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.OrganisationPolicy;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.YesOrNo;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ContactDetailsWrapper;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.IntervenerFour;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.IntervenerOne;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.IntervenerThree;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.IntervenerTwo;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.intevener.IntervenerWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.ValidatePartiesService;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,6 +50,8 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.helper.ContactDetails
 import static uk.gov.hmcts.reform.finrem.caseorchestration.helper.ContactDetailsValidator.RESPONDENT_SOLICITOR_POSTCODE_ERROR;
 
 class ContactDetailsValidatorTest {
+
+    private static final EventType TEST_EVENT = EventType.GENERAL_APPLICATION_DIRECTIONS_MH;
 
     private static final String INVALID_EMAIL = "invalid-email";
     private static final String VALID_EMAIL = "valid@email.com";
@@ -930,5 +938,272 @@ class ContactDetailsValidatorTest {
         when(policy.getOrganisation()).thenReturn(organisation);
 
         return policy;
+    }
+
+    @ParameterizedTest(name = "{index}: {0}")
+    @MethodSource("applicantPostalAddressScenarios")
+    void shouldCheckForMissingApplicantPostalAddress(String description, YesOrNo applicantRepresented, Address address,
+                                                     EventType eventType, List<String> expectedResult) {
+        ContactDetailsWrapper wrapper = ContactDetailsWrapper.builder()
+            .applicantRepresented(applicantRepresented)
+            .applicantAddress(address)
+            .contestedRespondentRepresented(YesOrNo.NO)
+            .respondentAddress(getValidAddress())
+            .build();
+
+        FinremCaseData caseData = FinremCaseData.builder()
+            .contactDetailsWrapper(wrapper)
+            .build();
+
+        List<String> errors = new ArrayList<>(ContactDetailsValidator.validateRequiredPostalAddresses(caseData, eventType));
+        assertThat(errors).isEqualTo(expectedResult);
+        errors = new ArrayList<>(ContactDetailsValidator.validateRequiredPostalAddresses(caseData, eventType,
+            false, true));
+        assertThat(errors).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{index}: {0}")
+    @MethodSource("applicantSolicitorPostalAddressScenarios")
+    void shouldCheckForMissingApplicantSolicitorPostalAddress(String description, YesOrNo applicantRepresented, Address address,
+                                                              EventType eventType, List<String> expectedResult) {
+        ContactDetailsWrapper wrapper = ContactDetailsWrapper.builder()
+            .applicantRepresented(applicantRepresented)
+            .applicantSolicitorAddress(address)
+            .contestedRespondentRepresented(YesOrNo.NO)
+            .respondentAddress(getValidAddress())
+            .build();
+
+        FinremCaseData caseData = FinremCaseData.builder()
+            .contactDetailsWrapper(wrapper)
+            .ccdCaseType(CaseType.CONTESTED)
+            .build();
+
+        List<String> errors = new ArrayList<>(ContactDetailsValidator.validateRequiredPostalAddresses(caseData, eventType));
+        assertThat(errors).isEqualTo(expectedResult);
+        errors = new ArrayList<>(ContactDetailsValidator.validateRequiredPostalAddresses(caseData, eventType,
+            false, true));
+        assertThat(errors).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{index}: {0}")
+    @MethodSource("respondentPostalAddressScenarios")
+    void shouldCheckForMissingRespondentPostalAddress(String description, YesOrNo applicantRepresented, Address address,
+                                                      EventType eventType, List<String> expectedResult) {
+        ContactDetailsWrapper wrapper = ContactDetailsWrapper.builder()
+            .applicantRepresented(YesOrNo.NO)
+            .applicantAddress(getValidAddress())
+            .contestedRespondentRepresented(applicantRepresented)
+            .respondentAddress(address)
+            .build();
+
+        FinremCaseData caseData = FinremCaseData.builder()
+            .contactDetailsWrapper(wrapper)
+            .ccdCaseType(CaseType.CONTESTED)
+            .build();
+
+        List<String> errors = new ArrayList<>(ContactDetailsValidator.validateRequiredPostalAddresses(caseData, eventType));
+        assertThat(errors).isEqualTo(expectedResult);
+        errors = new ArrayList<>(ContactDetailsValidator.validateRequiredPostalAddresses(caseData, eventType,
+            true, false));
+        assertThat(errors).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{index}: {0}")
+    @MethodSource("respondentSolicitorPostalAddressScenarios")
+    void shouldCheckForMissingRespondentSolicitorPostalAddress(String description, YesOrNo applicantRepresented, Address address,
+                                                               EventType eventType, List<String> expectedResult) {
+        ContactDetailsWrapper wrapper = ContactDetailsWrapper.builder()
+            .applicantRepresented(YesOrNo.NO)
+            .applicantAddress(getValidAddress())
+            .contestedRespondentRepresented(applicantRepresented)
+            .respondentSolicitorAddress(address)
+            .build();
+
+        FinremCaseData caseData = FinremCaseData.builder()
+            .contactDetailsWrapper(wrapper)
+            .ccdCaseType(CaseType.CONTESTED)
+            .build();
+
+        List<String> errors = new ArrayList<>(ContactDetailsValidator.validateRequiredPostalAddresses(caseData, eventType));
+        assertThat(errors).isEqualTo(expectedResult);
+        errors = new ArrayList<>(ContactDetailsValidator.validateRequiredPostalAddresses(caseData, eventType,
+            true, false));
+        assertThat(errors).isEmpty();
+    }
+
+    private static Stream<Arguments> applicantPostalAddressScenarios() {
+        return Stream.of(
+            Arguments.of(
+                "Applicant not represented + Valid address",
+                YesOrNo.NO,
+                getValidAddress(),
+                TEST_EVENT,
+                List.of()
+            ),
+            Arguments.of(
+                "Applicant not represented + Missing address",
+                YesOrNo.NO,
+                getInvalidAddress(),
+                TEST_EVENT,
+                List.of(ContactDetailsValidator.MISSING_ADDRESS_ERROR_MESSAGE.formatted("Applicant", TEST_EVENT.getDisplayName()))
+            ),
+            Arguments.of(
+                "Applicant not represented + Null address",
+                YesOrNo.NO,
+                null,
+                TEST_EVENT,
+                List.of(ContactDetailsValidator.MISSING_ADDRESS_ERROR_MESSAGE.formatted("Applicant", TEST_EVENT.getDisplayName()))
+            )
+        );
+    }
+
+    private static Stream<Arguments> applicantSolicitorPostalAddressScenarios() {
+        return Stream.of(
+            Arguments.of(
+                "Applicant is represented + Valid address",
+                YesOrNo.YES,
+                getValidAddress(),
+                TEST_EVENT,
+                List.of()
+            ),
+            Arguments.of(
+                "Applicant is represented + Missing address",
+                YesOrNo.YES,
+                getInvalidAddress(),
+                TEST_EVENT,
+                List.of(ContactDetailsValidator.MISSING_ADDRESS_ERROR_MESSAGE.formatted("Applicant solicitor", TEST_EVENT.getDisplayName()))
+            ),
+            Arguments.of(
+                "Applicant is represented + Null address",
+                YesOrNo.YES,
+                null,
+                TEST_EVENT,
+                List.of(ContactDetailsValidator.MISSING_ADDRESS_ERROR_MESSAGE.formatted("Applicant solicitor", TEST_EVENT.getDisplayName()))
+            )
+        );
+    }
+
+    private static Stream<Arguments> respondentPostalAddressScenarios() {
+        return Stream.of(
+            Arguments.of(
+                "Respondent not represented + Valid address",
+                YesOrNo.NO,
+                getValidAddress(),
+                TEST_EVENT,
+                List.of()
+            ),
+            Arguments.of(
+                "Respondent not represented + Missing address",
+                YesOrNo.NO,
+                getInvalidAddress(),
+                TEST_EVENT,
+                List.of(ContactDetailsValidator.MISSING_ADDRESS_ERROR_MESSAGE.formatted("Respondent", TEST_EVENT.getDisplayName()))
+            ),
+            Arguments.of(
+                "Respondent not represented + Null address",
+                YesOrNo.NO,
+                null,
+                TEST_EVENT,
+                List.of(ContactDetailsValidator.MISSING_ADDRESS_ERROR_MESSAGE.formatted("Respondent", TEST_EVENT.getDisplayName()))
+            )
+        );
+    }
+
+    private static Stream<Arguments> respondentSolicitorPostalAddressScenarios() {
+        return Stream.of(
+            Arguments.of(
+                "Respondent is represented + Valid address",
+                YesOrNo.YES,
+                getValidAddress(),
+                TEST_EVENT,
+                List.of()
+            ),
+            Arguments.of(
+                "Respondent is represented + Missing address",
+                YesOrNo.YES,
+                getInvalidAddress(),
+                TEST_EVENT,
+                List.of(ContactDetailsValidator.MISSING_ADDRESS_ERROR_MESSAGE.formatted("Respondent solicitor", TEST_EVENT.getDisplayName()))
+            ),
+            Arguments.of(
+                "Respondent is represented + Null address",
+                YesOrNo.YES,
+                null,
+                TEST_EVENT,
+                List.of(ContactDetailsValidator.MISSING_ADDRESS_ERROR_MESSAGE.formatted("Respondent solicitor", TEST_EVENT.getDisplayName()))
+            )
+        );
+    }
+
+    private static Address getValidAddress() {
+        return Address.builder()
+            .addressLine1("AddressLine1")
+            .addressLine2("AddressLine2")
+            .addressLine3("AddressLine3")
+            .county("County")
+            .country("Country")
+            .postTown("Town")
+            .postCode("SW1A 1AA")
+            .build();
+    }
+
+    private static Address getInvalidAddress() {
+        return Address.builder()
+            .addressLine1("")
+            .postCode("")
+            .build();
+    }
+
+    private static Stream<Arguments> intervenerPostalAddressScenarios() {
+        return IntStream.rangeClosed(1, 4).boxed().flatMap(n -> Stream.of(
+            Arguments.of(n, "not represented + valid address", YesOrNo.NO, getValidAddress(), false),
+            Arguments.of(n, "not represented + missing address", YesOrNo.NO, getInvalidAddress(), true),
+            Arguments.of(n, "not represented + null address", YesOrNo.NO, null, true)
+        ));
+    }
+
+    @ParameterizedTest(name = "{index}: intervener {0} {1}")
+    @MethodSource("intervenerPostalAddressScenarios")
+    void shouldCheckForMissingIntervenerPostalAddress(int intervenerNumber, String description,
+                                                      YesOrNo intervenerRepresented, Address address,
+                                                      boolean expectError) {
+        FinremCaseData.FinremCaseDataBuilder builder = FinremCaseData.builder()
+            .ccdCaseType(CaseType.CONTESTED);
+
+        switch (intervenerNumber) {
+            case 1 -> builder.intervenerOne(IntervenerOne.builder()
+                .intervenerRepresented(intervenerRepresented).intervenerAddress(address).build());
+            case 2 -> builder.intervenerTwo(IntervenerTwo.builder()
+                .intervenerRepresented(intervenerRepresented).intervenerAddress(address).build());
+            case 3 -> builder.intervenerThree(IntervenerThree.builder()
+                .intervenerRepresented(intervenerRepresented).intervenerAddress(address).build());
+            case 4 -> builder.intervenerFour(IntervenerFour.builder()
+                .intervenerRepresented(intervenerRepresented).intervenerAddress(address).build());
+            default -> throw new IllegalArgumentException("Unexpected intervener: " + intervenerNumber);
+        }
+        FinremCaseData caseData = builder.build();
+
+        String expectedMessage = ContactDetailsValidator.MISSING_ADDRESS_ERROR_MESSAGE
+            .formatted("Intervener " + intervenerNumber, TEST_EVENT.getDisplayName());
+
+        // Only the intervener under test selected
+        List<String> errors = new ArrayList<>(ContactDetailsValidator.validateRequiredIntervenersPostalAddresses(
+            caseData, TEST_EVENT,
+            intervenerNumber == 1, intervenerNumber == 2,
+            intervenerNumber == 3, intervenerNumber == 4));
+
+        if (expectError) {
+            assertThat(errors).containsExactly(expectedMessage);
+        } else {
+            assertThat(errors).isEmpty();
+        }
+
+        // Intervener under test not selected (all others selected): never reports an error for it
+        errors = new ArrayList<>(ContactDetailsValidator.validateRequiredIntervenersPostalAddresses(
+            caseData, TEST_EVENT,
+            intervenerNumber != 1, intervenerNumber != 2,
+            intervenerNumber != 3, intervenerNumber != 4));
+
+        assertThat(errors).doesNotContain(expectedMessage);
     }
 }

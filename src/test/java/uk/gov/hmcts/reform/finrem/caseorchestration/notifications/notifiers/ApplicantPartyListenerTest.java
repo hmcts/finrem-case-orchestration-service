@@ -7,8 +7,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import uk.gov.hmcts.reform.finrem.caseorchestration.helper.DocumentHelper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseDocument;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ContactDetailsWrapper;
@@ -19,13 +19,20 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.service.EmailS
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.BulkPrintService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.InternationalPostalService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.NotificationService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.citizenui.CitizenPinInPostPersistenceService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.citizenui.CoverSheetPersistenceService;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -44,6 +51,10 @@ class ApplicantPartyListenerTest {
     private NotificationService notificationService;
     @Mock
     private InternationalPostalService internationalPostalService;
+    @Mock
+    private CitizenPinInPostPersistenceService citizenPinInPostPersistenceService;
+    @Mock
+    private CoverSheetPersistenceService coverSheetPersistenceService;
 
     private ApplicantPartyListener applicantPartyListener;
 
@@ -63,18 +74,16 @@ class ApplicantPartyListenerTest {
             .documentFilename(TEST_DOC_NAME)
             .build();
 
-        caseDetails = FinremCaseDetails.builder()
-            .caseType(CaseType.CONTESTED)
+        caseDetails = spy(FinremCaseDetails.builder()
             .data(FinremCaseData.builder()
                 .ccdCaseId(CASE_ID)
                 .contactDetailsWrapper(
                     ContactDetailsWrapper
                         .builder()
                         .applicantSolicitorName(APPLICANT_NAME)
-                        .applicantSolicitorEmail(APPLICANT_EMAIL)
                         .solicitorReference(APPLICANT_REF)
                         .build()
-                ).build()).build();
+                ).build()).build());
 
         event = SendCorrespondenceEvent.builder()
             .caseDetails(caseDetails)
@@ -86,8 +95,11 @@ class ApplicantPartyListenerTest {
             .build();
 
         applicantPartyListener = new ApplicantPartyListener(
-            bulkPrintService, emailService, notificationService, internationalPostalService
+            bulkPrintService, emailService, notificationService, internationalPostalService,
+            citizenPinInPostPersistenceService, coverSheetPersistenceService
         );
+        lenient().when(caseDetails.isApplicantSolicitorDigital()).thenReturn(false);
+        clearInvocations(caseDetails);
     }
 
     @Test
@@ -105,6 +117,7 @@ class ApplicantPartyListenerTest {
      */
     @Test
     void shouldSetPartySpecificDetails() {
+        when(caseDetails.getAppSolicitorEmail()).thenReturn(APPLICANT_EMAIL);
         AbstractPartyListener.PartySpecificDetails details = applicantPartyListener.setPartySpecificDetails(event);
         assertThat(details.recipientSolEmailAddress()).isEqualTo(APPLICANT_EMAIL);
         assertThat(details.recipientSolName()).isEqualTo(APPLICANT_NAME);
@@ -142,6 +155,7 @@ class ApplicantPartyListenerTest {
         CaseDocument result = applicantPartyListener.getPartyCoversheet(event);
         assertThat(result).isEqualTo(coverSheet);
         verify(bulkPrintService).getApplicantCoverSheet(caseDetails, AUTH_TOKEN);
+        verifyNoInteractions(coverSheetPersistenceService);
     }
 
     /**
@@ -167,7 +181,8 @@ class ApplicantPartyListenerTest {
 
     @Test
     void shouldSendDigitalNotificationWhenPartyIsDigitalViaHandleNotification() {
-        when(notificationService.isApplicantSolicitorDigitalAndEmailPopulated(caseDetails)).thenReturn(true);
+        when(caseDetails.getAppSolicitorEmail()).thenReturn(APPLICANT_EMAIL);
+        when(caseDetails.isApplicantSolicitorDigital()).thenReturn(true);
 
         // Set up event with applicant as notification party
         applicantPartyListener.handleNotification(event);
@@ -176,13 +191,13 @@ class ApplicantPartyListenerTest {
         assertThat(event.getEmailNotificationRequest().getName()).isEqualTo(APPLICANT_NAME);
         assertThat(event.getEmailNotificationRequest().getNotificationEmail()).isEqualTo(APPLICANT_EMAIL);
         assertThat(event.getEmailNotificationRequest().getSolicitorReferenceNumber()).isEqualTo(APPLICANT_REF);
-
-        verify(notificationService).isApplicantSolicitorDigitalAndEmailPopulated(caseDetails);
+        verify(caseDetails).isApplicantSolicitorDigital();
         verify(emailService).sendConfirmationEmail(any(), eq(event.getEmailTemplate()));
     }
 
     @Test
     void shouldThrowIllegalArgumentWhenNotificationRequestIsNullOnSendDigitalNotification() {
+        when(caseDetails.isApplicantSolicitorDigital()).thenReturn(true);
 
         SendCorrespondenceEvent newEvent = SendCorrespondenceEvent.builder()
             .caseDetails(caseDetails)
@@ -193,20 +208,17 @@ class ApplicantPartyListenerTest {
             .authToken(AUTH_TOKEN)
             .build();
 
-        when(notificationService.isApplicantSolicitorDigitalAndEmailPopulated(caseDetails)).thenReturn(true);
-
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
             () -> applicantPartyListener.handleNotification(newEvent));
 
-        verify(notificationService).isApplicantSolicitorDigitalAndEmailPopulated(caseDetails);
         verifyNoInteractions(emailService);
+        verify(caseDetails).isApplicantSolicitorDigital();
 
         assertThat(exception.getMessage()).isEqualTo("Notification Request is required for digital notifications, case ID: " + CASE_ID);
     }
 
     @Test
     void shouldThrowIllegalArgumentWhenEmailTemplateIsNullOnSendDigitalNotification() {
-
         SendCorrespondenceEvent newEvent = SendCorrespondenceEvent.builder()
             .caseDetails(caseDetails)
             .emailNotificationRequest(NotificationRequest.builder().build())
@@ -215,15 +227,14 @@ class ApplicantPartyListenerTest {
             .documentsToPost(List.of())
             .authToken(AUTH_TOKEN)
             .build();
-
-        when(notificationService.isApplicantSolicitorDigitalAndEmailPopulated(caseDetails)).thenReturn(true);
+        when(caseDetails.isApplicantSolicitorDigital()).thenReturn(true);
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
             () -> applicantPartyListener.handleNotification(newEvent));
 
-        verify(notificationService).isApplicantSolicitorDigitalAndEmailPopulated(caseDetails);
         verifyNoInteractions(emailService);
 
+        verify(caseDetails).isApplicantSolicitorDigital();
         assertThat(exception.getMessage()).isEqualTo("Email template is required for digital notifications, case ID: " + CASE_ID);
     }
 
@@ -243,11 +254,18 @@ class ApplicantPartyListenerTest {
             .build();
 
         // Cover sheet should be at the beginning of the documents sent for bulk print
-        when(notificationService.isApplicantSolicitorDigitalAndEmailPopulated(caseDetails)).thenReturn(false);
         CaseDocument coverSheet = CaseDocument.builder().documentFilename(COVER_SHEET_FILE).build();
         when(bulkPrintService.getApplicantCoverSheet(caseDetails, AUTH_TOKEN)).thenReturn(coverSheet);
         when(bulkPrintService.convertCaseDocumentsToBulkPrintDocuments(List.of(coverSheet, testDocument), AUTH_TOKEN, caseDetails.getCaseType()))
             .thenReturn(List.of(bulkPrintCoverSheet, bulkPrintDocument1));
+
+        when(bulkPrintService.bulkPrintFinancialRemedyLetterPack(
+            caseDetails,
+            APPLICANT,
+            List.of(bulkPrintCoverSheet, bulkPrintDocument1),
+            false,
+            AUTH_TOKEN
+        )).thenReturn(UUID.randomUUID());
 
         applicantPartyListener.handleNotification(event);
 
@@ -256,6 +274,8 @@ class ApplicantPartyListenerTest {
         verify(bulkPrintService).bulkPrintFinancialRemedyLetterPack(
             caseDetails, APPLICANT, List.of(bulkPrintCoverSheet, bulkPrintDocument1), false, AUTH_TOKEN
         );
+        verify(coverSheetPersistenceService).saveCoverSheet(caseDetails,
+            DocumentHelper.PaperNotificationRecipient.APPLICANT, coverSheet);
     }
 
     /**
@@ -279,5 +299,37 @@ class ApplicantPartyListenerTest {
         assertThat(exception.getMessage()).isEqualTo("No documents to post provided for paper notification, case ID: " + CASE_ID);
 
         verifyNoInteractions(bulkPrintService);
+    }
+
+    @Test
+    void shouldRecordSentLetterWhenCoversheetSaveFails() {
+        CaseDocument coversheet = CaseDocument.builder()
+            .documentFilename(COVER_SHEET_FILE)
+            .build();
+        List<BulkPrintDocument> printDocuments = List.of(
+            BulkPrintDocument.builder().fileName(COVER_SHEET_FILE).build(),
+            BulkPrintDocument.builder().fileName(TEST_DOC_NAME).build()
+        );
+        UUID letterId = UUID.randomUUID();
+
+        when(bulkPrintService.getApplicantCoverSheet(caseDetails, AUTH_TOKEN))
+            .thenReturn(coversheet);
+        when(bulkPrintService.convertCaseDocumentsToBulkPrintDocuments(
+            List.of(coversheet, testDocument), AUTH_TOKEN, caseDetails.getCaseType()
+        )).thenReturn(printDocuments);
+        when(bulkPrintService.bulkPrintFinancialRemedyLetterPack(
+            caseDetails, APPLICANT, printDocuments, false, AUTH_TOKEN
+        )).thenReturn(letterId);
+        doThrow(new IllegalStateException("CCD update failed"))
+            .when(coverSheetPersistenceService)
+            .saveCoverSheet(caseDetails, DocumentHelper.PaperNotificationRecipient.APPLICANT, coversheet);
+
+        applicantPartyListener.handleNotification(event);
+
+        verify(bulkPrintService).bulkPrintFinancialRemedyLetterPack(
+            caseDetails, APPLICANT, printDocuments, false, AUTH_TOKEN
+        );
+        assertThat(event.getAudits()).singleElement()
+            .satisfies(audit -> assertThat(audit.getLetterId()).isEqualTo(letterId.toString()));
     }
 }

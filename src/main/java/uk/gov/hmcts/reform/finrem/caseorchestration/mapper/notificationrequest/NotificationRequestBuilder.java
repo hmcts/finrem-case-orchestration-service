@@ -17,6 +17,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.service.EmailS
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -49,7 +50,7 @@ public class NotificationRequestBuilder {
     private String intervenerSolicitorReferenceNumber;
     private String intervenerFullName;
     private String intervenerSolicitorFirm;
-    private byte[] documentContents;
+    private List<byte[]> documentContentsList;
     private Boolean isNotDigital;
     private String hearingDate;
     private String judgeName;
@@ -62,6 +63,8 @@ public class NotificationRequestBuilder {
     private String vacatedHearingDateTime;
     private String vacatedHearingType;
     private String dateOfIssue;
+    private String timeOfSubmission;
+    private Boolean hasDivorceAccount;
 
     /**
      * Sets default values for the NotificationRequestBuilder based on the provided case details.
@@ -189,7 +192,7 @@ public class NotificationRequestBuilder {
      * @return a NotificationRequest
      */
     public NotificationRequest build() {
-        NotificationRequest notificationRequest = NotificationRequest.builder().build();;
+        NotificationRequest notificationRequest = NotificationRequest.builder().build();
         notificationRequest.setCaseReferenceNumber(caseReferenceNumber);
         notificationRequest.setSolicitorReferenceNumber(solicitorReferenceNumber);
         notificationRequest.setDivorceCaseNumber(divorceCaseNumber);
@@ -209,7 +212,8 @@ public class NotificationRequestBuilder {
         notificationRequest.setIntervenerSolicitorReferenceNumber(intervenerSolicitorReferenceNumber);
         notificationRequest.setIntervenerFullName(intervenerFullName);
         notificationRequest.setIntervenerSolicitorFirm(intervenerSolicitorFirm);
-        notificationRequest.setDocumentContents(documentContents);
+        notificationRequest.setDocumentContentsList(documentContentsList);
+        notificationRequest.setHasDivorceAccount(hasDivorceAccount);
         notificationRequest.setIsNotDigital(isNotDigital);
         notificationRequest.setHearingDate(hearingDate);
         notificationRequest.setJudgeName(judgeName);
@@ -222,6 +226,7 @@ public class NotificationRequestBuilder {
         notificationRequest.setVacatedHearingDateTime(vacatedHearingDateTime);
         notificationRequest.setVacatedHearingType(vacatedHearingType);
         notificationRequest.setDateOfIssue(dateOfIssue);
+        notificationRequest.setTimeOfSubmission(timeOfSubmission);
 
         return notificationRequest;
     }
@@ -321,8 +326,8 @@ public class NotificationRequestBuilder {
         return this;
     }
 
-    public NotificationRequestBuilder documentContents(byte[] documentContents) {
-        this.documentContents = documentContents;
+    public NotificationRequestBuilder documentContentsList(List<byte[]> documentContentsList) {
+        this.documentContentsList = documentContentsList;
         return this;
     }
 
@@ -383,6 +388,16 @@ public class NotificationRequestBuilder {
 
     public NotificationRequestBuilder dateOfIssue(String dateOfIssue) {
         this.dateOfIssue = dateOfIssue;
+        return this;
+    }
+
+    public NotificationRequestBuilder timeOfSubmission(String timeOfSubmission) {
+        this.timeOfSubmission = timeOfSubmission;
+        return this;
+    }
+
+    public NotificationRequestBuilder hasDivorceAccount(Boolean hasDivorceAccount) {
+        this.hasDivorceAccount = hasDivorceAccount;
         return this;
     }
 }

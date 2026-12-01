@@ -83,15 +83,23 @@ public class FeatureToggleServiceTest {
         }
 
         @Test
-        void isFinremWorkAllocationEnabledReturnsFalse() {
-            assertThat(featureToggleService.isFinremWorkAllocationEnabled()).isFalse();
-        }
-
-        @Test
-        void isEstimatedAssetsChecklistV3EnabledReturnsTrue() {
+        void isEstimatedAssetsChecklistV3EnabledReturnsFalse() {
             // default value is defined in src/test/resources/application.properties
             assertThat(featureToggleService.isEstimatedAssetsChecklistV3Enabled()).isFalse();
         }
+
+        @Test
+        void isGlobalSearchEnabledReturnsTrue() {
+            // default value is defined in src/test/resources/application.properties
+            assertThat(featureToggleService.isGlobalSearchEnabled()).isFalse();
+        }
+
+        @Test
+        void isPaperEstimatedAssetsChecklistV3EnabledReturnsFalse() {
+            // default value is defined in src/test/resources/application.properties
+            assertThat(featureToggleService.isPaperEstimatedAssetsChecklistV3Enabled()).isFalse();
+        }
+
     }
 
     @Nested
@@ -99,7 +107,9 @@ public class FeatureToggleServiceTest {
         "feature.toggle.send_to_frc=true",
         "feature.toggle.assign_case_access=true",
         "feature.toggle.pba_case_type=true",
-        "feature.toggle.estimated_assets_checklist_V3_enabled=true"
+        "feature.toggle.estimated_assets_checklist_V3_enabled=true",
+        "feature.toggle.global_search_enabled=true",
+        "feature.toggle.paper_estimated_assets_checklist_V3_enabled=true"
     })
     class ApprovedConsentOrderNotificationSwitchedOn {
 
@@ -125,6 +135,16 @@ public class FeatureToggleServiceTest {
         void isEstimatedAssetsChecklistV3EnabledReturnsTrue() {
             assertThat(featureToggleService.isEstimatedAssetsChecklistV3Enabled()).isTrue();
         }
+
+        @Test
+        void isGlobalSearchEnabledReturnsTrue() {
+            assertThat(featureToggleService.isGlobalSearchEnabled()).isTrue();
+        }
+
+        @Test
+        void isPaperEstimatedAssetsChecklistV3EnabledReturnsTrue() {
+            assertThat(featureToggleService.isPaperEstimatedAssetsChecklistV3Enabled()).isTrue();
+        }
     }
 
     @Nested
@@ -132,6 +152,7 @@ public class FeatureToggleServiceTest {
         "feature.toggle.send_to_frc=false",
         "feature.toggle.assign_case_access=false",
         "feature.toggle.pba_case_type=false",
+        "feature.toggle.global_search_enabled=false",
         "feature.toggle.send_letter_recipient_check=false",
         "feature.toggle.secure_doc_enabled=false",
         "feature.toggle.intervener_enabled=false",
@@ -170,6 +191,11 @@ public class FeatureToggleServiceTest {
         @Test
         void isPbaToggleEnabledReturnsFalse() {
             assertThat(featureToggleService.isPBAUsingCaseTypeEnabled()).isFalse();
+        }
+
+        @Test
+        void isGlobalSearchEnabledReturnsFalse() {
+            assertThat(featureToggleService.isGlobalSearchEnabled()).isFalse();
         }
 
         @Test
@@ -212,4 +238,5 @@ public class FeatureToggleServiceTest {
             assertThat(featureToggleService.isFinremCitizenUiEnabled()).isFalse();
         }
     }
+
 }

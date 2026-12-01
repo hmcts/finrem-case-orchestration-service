@@ -12,11 +12,18 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
+import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.GeneralApplicationDirectionsService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.managehearing.ManageHearingsCorresponder;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.evidencemanagement.EvidenceManagementDeleteService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.utils.retry.RetryExecutor;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static java.util.Objects.nonNull;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType.GENERAL_APPLICATION_DIRECTIONS_MH;
 
 @Slf4j
@@ -25,15 +32,19 @@ public class GeneralApplicationDirectionsSubmittedHandler extends FinremSubmitte
 
     private final ManageHearingsCorresponder manageHearingsCorresponder;
     private final GeneralApplicationDirectionsService generalApplicationDirectionsService;
+    private final CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService;
 
     public GeneralApplicationDirectionsSubmittedHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
                                                         EvidenceManagementDeleteService evidenceManagementDeleteService,
+                                                        RetryExecutor retryExecutor,
                                                         ManageHearingsCorresponder manageHearingsCorresponder,
                                                         GeneralApplicationDirectionsService generalApplicationDirectionsService,
-                                                        RetryExecutor retryExecutor) {
+                                                        CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService
+    ) {
         super(finremCaseDetailsMapper, evidenceManagementDeleteService, retryExecutor);
         this.manageHearingsCorresponder = manageHearingsCorresponder;
         this.generalApplicationDirectionsService = generalApplicationDirectionsService;
+        this.correspondenceEventAuditOrchestrationService = correspondenceEventAuditOrchestrationService;
     }
 
     @Override
@@ -50,14 +61,38 @@ public class GeneralApplicationDirectionsSubmittedHandler extends FinremSubmitte
 
         FinremCaseDetails finremCaseDetails = callbackRequest.getCaseDetails();
 
+        final List<String> errors = new ArrayList<>();
+
         // Hearings are optional, so send hearing correspondence if a hearing was added in the event.
         if (generalApplicationDirectionsService.isHearingRequired(finremCaseDetails)) {
-            retryExecutor.runWithRetrySuppressException(
-                () -> manageHearingsCorresponder.sendHearingCorrespondence(callbackRequest, userAuthorisation),
-                "Send Hearing Correspondence (%s)".formatted(GENERAL_APPLICATION_DIRECTIONS_MH.getCcdType()),
-                finremCaseDetails.getCaseIdAsString()
-            );
+            List<SendCorrespondenceEvent> events = manageHearingsCorresponder
+                .buildHearingCorrespondenceEventsIfNeeded(callbackRequest, userAuthorisation);
+
+            for (SendCorrespondenceEvent event : events) {
+                String task = "Send hearing corresponder to party: %s on general application direction event"
+                    .formatted(event.describeNotificationParties());
+                String error = publishEvent(task, event);
+                if (nonNull(error)) {
+                    errors.add(error);
+                }
+            }
         }
-        return submittedResponse();
+
+        if (errors.isEmpty()) {
+            return submittedResponse();
+        }
+        return submittedResponse(
+            toConfirmationHeader("General Application Direction completed with error"),
+            toConfirmationBody(errors.toArray(new String[0]))
+        );
+    }
+
+    private String publishEvent(String eventDescription, SendCorrespondenceEvent event) {
+        AtomicReference<String> error = new AtomicReference<>();
+        correspondenceEventAuditOrchestrationService.publishEvent(event, eventDescription, () ->
+            error.set("Notification to %s has failed. Please send notification manually."
+                .formatted(event.describeNotificationParties()))
+        );
+        return error.get();
     }
 }

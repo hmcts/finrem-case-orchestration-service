@@ -49,6 +49,7 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.model.intervener.Inte
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.intervener.IntervenerType.INTERVENER_THREE;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.intervener.IntervenerType.INTERVENER_TWO;
 
+@Deprecated(forRemoval = true)
 @ExtendWith(MockitoExtension.class)
 class FinremAssignToJudgeCorresponderTest {
 
@@ -347,7 +348,6 @@ class FinremAssignToJudgeCorresponderTest {
 
         // Act
         assignToJudgeCorresponder.sendCorrespondence(caseDetails, AUTH_TOKEN);
-
 
         // Assert
         verify(notificationService, never())

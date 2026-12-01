@@ -1,13 +1,12 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.handler.managehearings;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.controllers.GenericAboutToStartOrSubmitCallbackResponse;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.CallbackHandlerLogger;
-import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackHandler;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
+import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremSubmittedCallbackHandler;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
@@ -15,33 +14,34 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.managehearings.ManageHearingsAction;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.managehearing.ManageHearingsCorresponder;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.evidencemanagement.EvidenceManagementDeleteService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.utils.retry.RetryExecutor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static java.lang.String.format;
-import static java.util.Optional.ofNullable;
+import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
 @Slf4j
 @Service
-public class ManageHearingsSubmittedHandler extends FinremCallbackHandler {
-
-    private final RetryExecutor retryExecutor;
-
-    private final ApplicationEventPublisher applicationEventPublisher;
+public class ManageHearingsSubmittedHandler extends FinremSubmittedCallbackHandler {
 
     private final ManageHearingsCorresponder manageHearingsCorresponder;
 
+    private final CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService;
+
     public ManageHearingsSubmittedHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
-                                          ManageHearingsCorresponder manageHearingsCorresponder,
+                                          EvidenceManagementDeleteService evidenceManagementDeleteService,
                                           RetryExecutor retryExecutor,
-                                          ApplicationEventPublisher applicationEventPublisher) {
-        super(finremCaseDetailsMapper);
+                                          ManageHearingsCorresponder manageHearingsCorresponder,
+                                          CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService) {
+        super(finremCaseDetailsMapper, evidenceManagementDeleteService, retryExecutor);
         this.manageHearingsCorresponder = manageHearingsCorresponder;
-        this.retryExecutor = retryExecutor;
-        this.applicationEventPublisher = applicationEventPublisher;
+        this.correspondenceEventAuditOrchestrationService = correspondenceEventAuditOrchestrationService;
     }
 
     @Override
@@ -57,20 +57,7 @@ public class ManageHearingsSubmittedHandler extends FinremCallbackHandler {
         log.info(CallbackHandlerLogger.submitted(callbackRequest));
 
         FinremCaseDetails caseDetails = callbackRequest.getCaseDetails();
-        FinremCaseData finremCaseData = caseDetails.getData();
-        ManageHearingsAction actionSelection = finremCaseData.getManageHearingsWrapper().getManageHearingsActionSelection();
-
-        log.info("Beginning hearing correspondence for {} action. Case reference: {}",
-            actionSelection.getDescription(), caseDetails.getCaseIdAsString());
-
-        List<String> errors = new ArrayList<>();
-        SendCorrespondenceEvent correspondenceEvent = buildCorrespondenceEvent(
-            actionSelection,
-            callbackRequest,
-            userAuthorisation
-        );
-        ofNullable(correspondenceEvent)
-            .ifPresent(event -> publishEvent(getEventDescription(actionSelection), event, errors));
+        List<String> errors = sendHearingCorrespondence(callbackRequest, userAuthorisation, caseDetails);
 
         if (errors.isEmpty()) {
             return submittedResponse();
@@ -81,38 +68,52 @@ public class ManageHearingsSubmittedHandler extends FinremCallbackHandler {
         );
     }
 
-    private SendCorrespondenceEvent buildCorrespondenceEvent(ManageHearingsAction actionSelection,
-                                                             FinremCallbackRequest callbackRequest,
-                                                             String userAuthorisation) {
-        return switch (actionSelection) {
-            case ADD_HEARING -> manageHearingsCorresponder.buildHearingCorrespondenceEventIfNeeded(
-                callbackRequest,
-                userAuthorisation
+    private List<String> sendHearingCorrespondence(FinremCallbackRequest callbackRequest,
+                                                   String userAuthorisation,
+                                                   FinremCaseDetails caseDetails) {
+        FinremCaseData finremCaseData = callbackRequest.getFinremCaseData();
+        ManageHearingsAction actionSelection = finremCaseData.getManageHearingsWrapper().getManageHearingsActionSelection();
+
+        List<String> errors = new ArrayList<>();
+        List<SendCorrespondenceEvent> correspondenceEvents = manageHearingsCorresponder
+            .buildCorrespondenceEventsIfNeeded(actionSelection, callbackRequest, userAuthorisation);
+
+        for (SendCorrespondenceEvent event : correspondenceEvents) {
+            log.info("Sending hearing correspondence for {} action. Party: {}. Case reference: {}",
+                actionSelection.getDescription(), event.describeNotificationParties(), finremCaseData.getCcdCaseId());
+            event.setEventId(callbackRequest.getEventType().getCcdType());
+            event.setNotificationTrackerId(finremCaseData.getNotificationAuditWrapper().getNotificationEventId());
+
+            String error = publishEvent(event);
+            if (isNotBlank(error)) {
+                errors.add(error);
+            }
+        }
+
+        if (!correspondenceEvents.isEmpty()) {
+            correspondenceEventAuditOrchestrationService.reconcileAndPersistAudits(
+                caseDetails,
+                "markPendingNotificationsAsSent",
+                correspondenceEvents.toArray(new SendCorrespondenceEvent[0])
             );
-            case ADJOURN_OR_VACATE_HEARING -> manageHearingsCorresponder
-                .buildAdjournedOrVacatedHearingCorrespondenceEventIfNeeded(
-                    callbackRequest,
-                    userAuthorisation
-                );
-        };
+        }
+
+        return errors;
     }
 
-    private String getEventDescription(ManageHearingsAction actionSelection) {
-        return switch (actionSelection) {
-            case ADD_HEARING -> "Send hearing correspondence";
-            case ADJOURN_OR_VACATE_HEARING -> "Send adjourned or vacate hearing correspondence";
-        };
-    }
-
-    private void publishEvent(String eventDescription, SendCorrespondenceEvent event, List<String> errors) {
+    private String publishEvent(SendCorrespondenceEvent event) {
         String notifyingPartyInString = event.describeNotificationParties();
-        retryExecutor.runWithRetryWithHandler(
-            () -> applicationEventPublisher.publishEvent(event),
-            eventDescription,
-            event.getCaseId(),
-            (exception, actionName, caseId1) ->
-                errors.add(format("Notification to %s has failed. Please send notification to %s manually.",
+
+        AtomicReference<String> error = new AtomicReference<>();
+        correspondenceEventAuditOrchestrationService.publishEvent(
+            event,
+            "sending hearing correspondence %s (%s)".formatted(
+                event.getNotificationTrackerId(),
+                event.describeNotificationParties()
+            ),
+            () -> error.set(format("Notification to %s has failed. Please send notification to %s manually.",
                     notifyingPartyInString, notifyingPartyInString))
         );
+        return error.get();
     }
 }

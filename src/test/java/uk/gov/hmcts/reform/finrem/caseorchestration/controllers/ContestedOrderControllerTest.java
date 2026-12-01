@@ -1,9 +1,10 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.controllers;
 
 import org.junit.Test;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import uk.gov.hmcts.reform.finrem.caseorchestration.handler.SendOrderContestedAboutToSubmitHandler;
+import org.springframework.test.web.servlet.MockMvc;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.IdamService;
 
 import static org.hamcrest.Matchers.endsWith;
@@ -29,8 +30,8 @@ public class ContestedOrderControllerTest extends BaseControllerTest {
     @MockitoBean
     private IdamService idamService;
 
-    @MockitoBean
-    private SendOrderContestedAboutToSubmitHandler sendOrderContestedAboutToSubmitHandler;
+    @Autowired
+    protected MockMvc mvc;
 
     @Test
     public void shouldThrowExceptionWhenHearingDateNotFound() throws Exception {

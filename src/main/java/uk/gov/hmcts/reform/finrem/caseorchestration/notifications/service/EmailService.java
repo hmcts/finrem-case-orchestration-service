@@ -15,6 +15,7 @@ import uk.gov.service.notify.NotificationClient;
 import uk.gov.service.notify.NotificationClientException;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -42,12 +43,17 @@ public class EmailService {
     @Value("${finrem.manageCase.baseurl}")
     private String manageCaseBaseUrl;
 
+    @Value("${finrem.citizen.login-url}")
+    private String citizenLoginUrl;
+
     public static final String CONTESTED = "contested";
     public static final String CONSENTED = "consented";
     private static final String PHONE_OPENING_HOURS = "phoneOpeningHours";
     private static final String HEARING_DATE = "hearingDate";
     private static final String MANAGE_CASE_BASE_URL = "manageCaseBaseUrl";
+    private static final String CITIZEN_LOGIN_URL = "citizenLoginUrl";
     private static final String DEFAULT_LINK_TO_SMART_SURVEY = "http://www.smartsurvey.co.uk/s/KCECE/";
+    private static final int MAX_EMAIL_ATTACHMENTS = 10;
 
     /**
      * Orchestrates sending an email based on the provided notification request and template.
@@ -57,12 +63,20 @@ public class EmailService {
      * @param notificationRequest the request containing details for the email
      * @param template            the email template to use
      */
-    public void sendConfirmationEmail(NotificationRequest notificationRequest, EmailTemplateNames template) {
+    public String sendConfirmationEmail(NotificationRequest notificationRequest, EmailTemplateNames template) {
         Map<String, Object> templateVars = buildTemplateVars(notificationRequest, template.name());
-        EmailToSend emailToSend = generateEmail(notificationRequest.getNotificationEmail(), template.name(),
-            templateVars, notificationRequest.getEmailReplyToId());
-        log.info("Sending confirmation email on Case ID : {} using template: {}", notificationRequest.getCaseReferenceNumber(), template.name());
+        EmailToSend emailToSend = generateEmail(
+            notificationRequest.getNotificationEmail(),
+            template.name(),
+            templateVars,
+            notificationRequest.getEmailReplyToId(),
+            notificationRequest.getCaseReferenceNumber());
+
+        String reference = emailToSend.getReferenceId();
+        log.info("Sending confirmation email with reference: {} using template: {}", emailToSend.getReferenceId(), template.name());
         sendEmail(emailToSend, "send Confirmation email for " + template.name());
+
+        return reference;
     }
 
     protected Map<String, Object> buildTemplateVars(NotificationRequest notificationRequest, String templateName) {
@@ -134,7 +148,16 @@ public class EmailService {
         }
         if (EmailTemplateNames.FR_CONSENT_GENERAL_EMAIL_ATTACHMENT.name().equals(templateName)
             || EmailTemplateNames.FR_CONTESTED_GENERAL_EMAIL_ATTACHMENT.name().equals(templateName)) {
-            templateVars.put("link_to_file", preparedForEmailAttachment(notificationRequest.getDocumentContents()));
+
+            templateVars.put(
+                PHONE_OPENING_HOURS,
+                notificationRequest.getPhoneOpeningHours()
+            );
+
+            populateEmailAttachments(
+                templateVars,
+                notificationRequest.getDocumentContentsList()
+            );
         }
         if (CONSENTED.equals(notificationRequest.getCaseType()) && !EmailTemplateNames.FR_CONSENT_ORDER_AVAILABLE_CTSC.name().equals(templateName)) {
             templateVars.put(PHONE_OPENING_HOURS, notificationRequest.getPhoneOpeningHours());
@@ -181,6 +204,26 @@ public class EmailService {
         if (EmailTemplateNames.FR_CONTESTED_DRAFT_ORDER_OR_PSA_REFUSED.name().equals(templateName)) {
             addRefusedDraftOrderOrPsaTemplateVars(notificationRequest, templateVars);
         }
+        if (isCitizenTemplate(templateName)) {
+            templateVars.put(CITIZEN_LOGIN_URL, citizenLoginUrl);
+        }
+        if (EmailTemplateNames.FR_CUI_DOCUMENTS_UPLOADED.name().equals(templateName)) {
+            templateVars.put("timeOfSubmission", notificationRequest.getTimeOfSubmission());
+            templateVars.putIfAbsent("courtName", "");
+            String courtName = (String) templateVars.get("courtName");
+            templateVars.put("hasCourtName", StringUtils.isNotBlank(courtName));
+        }
+        if (EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION.name().equals(templateName)) {
+            templateVars.put(
+                "hasDivorceAccount",
+                Boolean.TRUE.equals(notificationRequest.getHasDivorceAccount())
+            );
+        }
+    }
+
+    private boolean isCitizenTemplate(String templateName) {
+        return EmailTemplateNames.FR_CUI_DOCUMENTS_UPLOADED.name().equals(templateName)
+            || EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION.name().equals(templateName);
     }
 
     protected void populateTemplateVarsFromApplicationProperties(Map<String, Object> templateVars, String templateName) {
@@ -205,8 +248,8 @@ public class EmailService {
     }
 
     protected EmailToSend generateEmail(String destinationAddress, String templateName,
-                                        Map<String, Object> templateVars, String emailReplyToId) {
-        String referenceId = UUID.randomUUID().toString();
+                                        Map<String, Object> templateVars, String emailReplyToId, String caseReferenceNumber) {
+        String referenceId = String.format("%s-%s", caseReferenceNumber, UUID.randomUUID());
         String templateId = emailTemplates.get(templateName);
         return new EmailToSend(destinationAddress, templateId, templateVars, referenceId, emailReplyToId);
     }
@@ -227,6 +270,30 @@ public class EmailService {
         } catch (NotificationClientException e) {
             log.warn("Failed to send email. Reference ID: {}. Reason: {}", referenceId, e.getMessage(), e);
             notificationClientExceptionResolver.resolve(e);
+        }
+    }
+
+    private void populateEmailAttachments(
+        Map<String, Object> templateVars,
+        List<byte[]> documents
+    ) {
+        if (documents != null && documents.size() > 10) {
+            throw new IllegalArgumentException(
+                "A maximum of 10 email attachments is supported"
+            );
+        }
+        for (int i = 1; i <= 10; i++) {
+            boolean hasDocument = documents != null
+                && i <= documents.size()
+                && documents.get(i - 1) != null;
+
+            templateVars.put("has_file_" + i, hasDocument ? "yes" : "no");
+            templateVars.put(
+                "link_to_file_" + i,
+                hasDocument
+                    ? preparedForEmailAttachment(documents.get(i - 1))
+                    : ""
+            );
         }
     }
 

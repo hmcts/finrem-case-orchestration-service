@@ -38,6 +38,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralApp
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralEmailWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralLetterWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralOrderWrapper;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GenericInputFields;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.InterimWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.IntervenerFour;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.IntervenerOne;
@@ -49,6 +50,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ManageHear
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.MhMigrationWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.MiamWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.NatureApplicationWrapper;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.NotificationAuditWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.OrderWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ReferToJudgeWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.RefugeWrapper;
@@ -313,6 +315,9 @@ public class FinremCaseData implements HasCaseDocument {
     private DynamicRadioList intervenerOptionList;
     @JsonUnwrapped
     @Getter(AccessLevel.NONE)
+    private GenericInputFields genericInputFields;
+    @JsonUnwrapped
+    @Getter(AccessLevel.NONE)
     private ManageCaseDocumentsWrapper manageCaseDocumentsWrapper;
     @JsonUnwrapped
     @Getter(AccessLevel.NONE)
@@ -449,6 +454,10 @@ public class FinremCaseData implements HasCaseDocument {
 
     @JsonUnwrapped
     @Getter(AccessLevel.NONE)
+    private NotificationAuditWrapper notificationAuditWrapper;
+
+    @JsonUnwrapped
+    @Getter(AccessLevel.NONE)
     private RefugeWrapper refugeWrapper;
 
     @JsonUnwrapped
@@ -465,6 +474,13 @@ public class FinremCaseData implements HasCaseDocument {
     @JsonUnwrapped
     @Getter(AccessLevel.NONE)
     private EstimatedAssetsChecklistWrapper estimatedAssetsChecklistWrapper;
+
+    @JsonProperty("caseNameHmctsInternal")
+    private String caseNameHmctsInternal;
+    @JsonProperty("caseManagementCategory")
+    private DynamicList caseManagementCategory;
+    @JsonProperty("caseManagementLocation")
+    private CaseLocation caseManagementLocation;
 
     @JsonIgnore
     public CaseDataMetricsWrapper getCaseDataMetricsWrapper() {
@@ -1070,6 +1086,14 @@ public class FinremCaseData implements HasCaseDocument {
     }
 
     @JsonIgnore
+    public GenericInputFields getGenericInputFields() {
+        if (genericInputFields == null) {
+            this.genericInputFields = new GenericInputFields();
+        }
+        return genericInputFields;
+    }
+
+    @JsonIgnore
     public FormAScannedDocWrapper getFormAScannedDocWrapper() {
         if (formAScannedDocWrapper == null) {
             this.formAScannedDocWrapper = new FormAScannedDocWrapper();
@@ -1185,6 +1209,14 @@ public class FinremCaseData implements HasCaseDocument {
             this.manageCaseDocumentsWrapper = new ManageCaseDocumentsWrapper();
         }
         return manageCaseDocumentsWrapper;
+    }
+
+    @JsonIgnore
+    public NotificationAuditWrapper getNotificationAuditWrapper() {
+        if (notificationAuditWrapper == null) {
+            this.notificationAuditWrapper = new NotificationAuditWrapper();
+        }
+        return notificationAuditWrapper;
     }
 
     @JsonIgnore
