@@ -17,7 +17,7 @@ import java.util.Objects;
 
 @Component
 @Slf4j
-public class UpdateIssueDateTask extends EncryptedCsvFileProcessingTask{
+public class UpdateIssueDateTask extends EncryptedCsvFileProcessingTask {
 
     private static final String TASK_NAME = "UpdateIssueDateTask";
     private static final String SUMMARY = "DFR-5867 Update issue date";
