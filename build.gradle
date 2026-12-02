@@ -423,6 +423,12 @@ dependencyManagement {
         mavenBom "io.rest-assured:rest-assured-bom:${restAssuredBomVersion}"
     }
     dependencies {
+        // CVE-2026-53914 was fixed in Kotlin 2.4.20.
+        dependencySet(group: 'org.jetbrains.kotlin', version: '2.4.21') {
+            entry 'kotlin-stdlib'
+            entry 'kotlin-stdlib-jdk7'
+            entry 'kotlin-stdlib-jdk8'
+        }
         //CVE-2023-33202
         dependencySet(group: 'org.bouncycastle', version: '1.77') {
             entry 'bcprov-jdk15on'
