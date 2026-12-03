@@ -45,6 +45,7 @@ project.ext {
     pactVersion = getCheckedOutGitCommitHash()
     springCloudBomVersion = "2025.1.3"
     restAssuredBomVersion = "5.5.7"
+    set('opentelemetry.version', '1.67.0')
 }
 
 group = 'uk.gov.hmcts.reform.finrem'
