@@ -30,6 +30,7 @@ public class SendCorrespondenceEvent {
     List<NotificationParty> notificationParties;
     NotificationRequest emailNotificationRequest;
     EmailTemplateNames emailTemplate;
+    @Setter
     String notificationIdentifier;
     List<CaseDocument> documentsToPost;
     FinremCaseDetails caseDetails;
