@@ -15,5 +15,6 @@ public class CourtRefData {
     String regionId;
     @JsonProperty("fr_court_name")
     String courtName;
-
+    @JsonProperty("location_venue_name")
+    String locationVenueName;
 }
