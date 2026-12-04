@@ -9,7 +9,6 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseDocument;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.notification.NotificationRequest;
-import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.AssignedToJudgeDocumentService;
@@ -56,8 +55,6 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.
 @Slf4j
 @RequiredArgsConstructor
 public class AssignToJudgeCorresponder {
-
-    private static final EmailTemplateNames EMAIL_TEMPLATE = FR_ASSIGNED_TO_JUDGE;
 
     private final AssignedToJudgeDocumentService assignedToJudgeDocumentService;
 
@@ -114,14 +111,14 @@ public class AssignToJudgeCorresponder {
     }
 
     /**
-     * Builds the {@link SendCorrespondenceEvent}s needed to notify all parties of the
-     * given event.
+     * Builds the {@link SendCorrespondenceEvent}s needed to notify the applicant
+     * and respondent of the given event.
      *
      * <p>
      * This method replaces logic in
-     * {@code FinremSingleLetterOrEmailAllPartiesCorresponder.sendCorrespondence}. That
-     * method sent the correspondence directly, whereas this one only builds the events
-     * that describe it. The logic for each party is carried over from the original:
+     * {@code FinremSingleLetterOrEmailAllPartiesCorresponder.sendCorrespondence}.
+     * The original method sent correspondence directly, whereas this method
+     * only builds the events that describe it:
      * </p>
      * <ul>
      *     <li>the applicant event replaces {@code sendApplicantCorrespondence}</li>
@@ -129,12 +126,12 @@ public class AssignToJudgeCorresponder {
      * </ul>
      *
      * <p>
-     * One event is created per party, in the order listed above, with interveners in the
-     * order returned by the case data.
+     * Two events are created, one for the applicant and one for the respondent,
+     * in that order.
      * </p>
      *
      * <p>
-     * Every event carries the same event ID (the name of {@code eventType}), case details,
+     * Both events carry the same event ID (the name of {@code eventType}), case details,
      * email template and auth token. Each event targets a single {@link NotificationParty}
      * and includes the email notification request for that party. When
      * {@code includeDocumentsToPost} is true, each event also includes a document to post,
@@ -149,16 +146,15 @@ public class AssignToJudgeCorresponder {
      * @param eventType              the event that triggered the correspondence; its name is used
      *                               as the event ID on each {@link SendCorrespondenceEvent}
      * @param finremCaseDetails      the case details used to build the email notification requests,
-     *                               the documents to print and, for contested applications, the
-     *                               list of interveners
+     *                               the documents to print
      * @param includeDocumentsToPost if {@code true}, a document is generated for each party and
      *                               added to that party's event for posting; if {@code false}, no
      *                               documents are generated and every event is built with an empty
      *                               list of documents to post
      * @param authToken              the authorisation token used to generate the documents and
      *                               passed on to each event
-     * @return a list of {@link SendCorrespondenceEvent}s, one per party to be notified; never
-     *         {@code null}, and always contains at least the applicant and respondent events
+     * @return a list containing exactly two {@link SendCorrespondenceEvent}s,
+     *         one for the applicant and one for the respondent, in that order
      * @see FinremSingleLetterOrEmailAllPartiesCorresponder
      */
     private List<SendCorrespondenceEvent> buildSendCorrespondenceEvents(EventType eventType,
@@ -169,8 +165,9 @@ public class AssignToJudgeCorresponder {
             SendCorrespondenceEvent.builder()
                 .eventId(eventType.name())
                 .caseDetails(finremCaseDetails)
-                .notificationParties(List.of(NotificationParty.APPLICANT))
-                .emailTemplate(EMAIL_TEMPLATE)
+                .notificationParties(new ArrayList<>(List.of(NotificationParty.APPLICANT)))
+                .emailTemplate(FR_ASSIGNED_TO_JUDGE)
+                .notificationIdentifier(FR_ASSIGNED_TO_JUDGE.name())
                 .emailNotificationRequest(getApplicantEmailNotificationRequest(finremCaseDetails))
                 .documentsToPost(includeDocumentsToPost
                     ? List.of(getDocumentToPrint(finremCaseDetails, authToken, DocumentHelper.PaperNotificationRecipient.APPLICANT))
@@ -182,8 +179,9 @@ public class AssignToJudgeCorresponder {
             SendCorrespondenceEvent.builder()
                 .eventId(eventType.name())
                 .caseDetails(finremCaseDetails)
-                .notificationParties(List.of(NotificationParty.RESPONDENT))
-                .emailTemplate(EMAIL_TEMPLATE)
+                .notificationParties(new ArrayList<>(List.of(NotificationParty.RESPONDENT)))
+                .emailTemplate(FR_ASSIGNED_TO_JUDGE)
+                .notificationIdentifier(FR_ASSIGNED_TO_JUDGE.name())
                 .emailNotificationRequest(getRespondentEmailNotificationRequest(finremCaseDetails))
                 .documentsToPost(includeDocumentsToPost
                     ? List.of(getDocumentToPrint(finremCaseDetails, authToken, DocumentHelper.PaperNotificationRecipient.RESPONDENT))

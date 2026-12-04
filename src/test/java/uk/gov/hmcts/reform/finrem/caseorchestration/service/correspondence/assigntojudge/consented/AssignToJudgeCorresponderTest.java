@@ -22,6 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.eq;
@@ -160,6 +161,11 @@ class AssignToJudgeCorresponderTest {
                 List.of(NotificationParty.APPLICANT),
                 events.getFirst().getNotificationParties()
             ),
+            () -> assertDoesNotThrow(() -> {
+                List<NotificationParty> parties = events.getFirst().getNotificationParties();
+                parties.add(NotificationParty.RESPONDENT);
+                parties.remove(NotificationParty.RESPONDENT); // restore original state
+            }, "notificationParties should be mutable"),
             () -> assertEquals(FR_ASSIGNED_TO_JUDGE, events.getFirst().getEmailTemplate()),
             () -> assertEquals(
                 applicantNotificationRequest,
