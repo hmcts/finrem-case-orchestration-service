@@ -11,6 +11,8 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.YesOrNo;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.notifications.NotificationAudit;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.notifications.NotificationAuditCollectionItem;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
@@ -21,6 +23,8 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.utils.retry.RetryExecutor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.apache.commons.collections4.ListUtils.emptyIfNull;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_ASSIGNED_TO_JUDGE;
@@ -56,10 +60,17 @@ public class ReassignJudgeSubmittedHandler extends FinremSubmittedCallbackHandle
                                                                               String userAuthorisation) {
         log.info(CallbackHandlerLogger.submitted(callbackRequest));
 
+        List<SendCorrespondenceEvent> assignedToJudgeEvents = assignToJudgeCorresponder
+            .buildSendCorrespondenceEvents(callbackRequest.getEventType(), callbackRequest.getCaseDetails(),
+                userAuthorisation);
+
+        eliminateSentNotifications(callbackRequest, assignedToJudgeEvents);
+
         List<String> errors = new ArrayList<>();
-        if (!hasAlreadySentApplicationReferredToJudgeNotification(callbackRequest.getFinremCaseData())) {
-            errors.addAll(sendIssueApplicationCorrespondences(callbackRequest.getEventType(), callbackRequest.getCaseDetails(),
-                userAuthorisation));
+        if (!assignedToJudgeEvents.isEmpty()) {
+            errors.addAll(
+                sendIssueApplicationCorrespondences(assignedToJudgeEvents, callbackRequest.getCaseDetails())
+            );
         }
 
         boolean isHavingErrors = !StringUtils.isAllBlank(errors.toArray(new String[0]));
@@ -72,18 +83,31 @@ public class ReassignJudgeSubmittedHandler extends FinremSubmittedCallbackHandle
         }
     }
 
-    private boolean hasAlreadySentApplicationReferredToJudgeNotification(FinremCaseData finremCaseData) {
-        return emptyIfNull(finremCaseData.getNotificationAuditWrapper().getNotificationsAudits())
+    private void eliminateSentNotifications(FinremCallbackRequest callbackRequest,
+                                            List<SendCorrespondenceEvent> events) {
+        FinremCaseData finremCaseData = callbackRequest.getFinremCaseData();
+
+        // Parties that have already been successfully sent an FR_ASSIGNED_TO_JUDGE notification
+        Set<String> alreadyNotifiedParties = emptyIfNull(
+            finremCaseData.getNotificationAuditWrapper().getNotificationsAudits())
             .stream()
             .map(NotificationAuditCollectionItem::getValue)
             .filter(Objects::nonNull)
-            .anyMatch(audit -> FR_ASSIGNED_TO_JUDGE.name().equals(audit.getEmailTemplate()));
+            .filter(audit -> FR_ASSIGNED_TO_JUDGE.name().equals(audit.getNotificationIdentifier()))
+            .filter(audit -> YesOrNo.isYes(audit.getWasSent()))
+            .map(NotificationAudit::getParty)
+            .collect(Collectors.toSet());
+
+        // for all events, for all parties: drop those already notified
+        events.forEach(event -> event.getNotificationParties()
+            .removeIf(party -> alreadyNotifiedParties.contains(party.name())));
+
+        // nothing left to send for the event, so drop it
+        events.removeIf(event -> event.getNotificationParties().isEmpty());
     }
 
-    private List<String> sendIssueApplicationCorrespondences(EventType eventType,
-                                                             FinremCaseDetails caseDetails, String userAuthorisation) {
-        List<SendCorrespondenceEvent> events = assignToJudgeCorresponder
-            .buildSendCorrespondenceEvents(eventType, caseDetails, userAuthorisation);
+    private List<String> sendIssueApplicationCorrespondences(List<SendCorrespondenceEvent> events,
+                                                             FinremCaseDetails caseDetails) {
 
         List<String> errors = new ArrayList<>();
         for (SendCorrespondenceEvent event : events) {

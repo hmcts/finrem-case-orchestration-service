@@ -9,7 +9,6 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseDocument;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.notification.NotificationRequest;
-import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.AssignedToJudgeDocumentService;
@@ -56,8 +55,6 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.
 @Slf4j
 @RequiredArgsConstructor
 public class AssignToJudgeCorresponder {
-
-    private static final EmailTemplateNames EMAIL_TEMPLATE = FR_ASSIGNED_TO_JUDGE;
 
     private final AssignedToJudgeDocumentService assignedToJudgeDocumentService;
 
@@ -168,8 +165,9 @@ public class AssignToJudgeCorresponder {
             SendCorrespondenceEvent.builder()
                 .eventId(eventType.name())
                 .caseDetails(finremCaseDetails)
-                .notificationParties(List.of(NotificationParty.APPLICANT))
-                .emailTemplate(EMAIL_TEMPLATE)
+                .notificationParties(new ArrayList<>(List.of(NotificationParty.APPLICANT)))
+                .emailTemplate(FR_ASSIGNED_TO_JUDGE)
+                .notificationIdentifier(FR_ASSIGNED_TO_JUDGE.name())
                 .emailNotificationRequest(getApplicantEmailNotificationRequest(finremCaseDetails))
                 .documentsToPost(includeDocumentsToPost
                     ? List.of(getDocumentToPrint(finremCaseDetails, authToken, DocumentHelper.PaperNotificationRecipient.APPLICANT))
@@ -181,8 +179,9 @@ public class AssignToJudgeCorresponder {
             SendCorrespondenceEvent.builder()
                 .eventId(eventType.name())
                 .caseDetails(finremCaseDetails)
-                .notificationParties(List.of(NotificationParty.RESPONDENT))
-                .emailTemplate(EMAIL_TEMPLATE)
+                .notificationParties(new ArrayList<>(List.of(NotificationParty.RESPONDENT)))
+                .emailTemplate(FR_ASSIGNED_TO_JUDGE)
+                .notificationIdentifier(FR_ASSIGNED_TO_JUDGE.name())
                 .emailNotificationRequest(getRespondentEmailNotificationRequest(finremCaseDetails))
                 .documentsToPost(includeDocumentsToPost
                     ? List.of(getDocumentToPrint(finremCaseDetails, authToken, DocumentHelper.PaperNotificationRecipient.RESPONDENT))
