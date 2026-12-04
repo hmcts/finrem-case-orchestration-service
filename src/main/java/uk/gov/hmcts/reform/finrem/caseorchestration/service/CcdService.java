@@ -180,4 +180,19 @@ public class CcdService {
             supplementaryDataFinancialRemedy);
     }
 
+    /**
+     * Checks whether a contested case exists for the provided divorce case reference.
+     *
+     * @param divorceCaseNumber the divorce case reference to search for
+     * @param authorisation     the user authorisation token
+     * @return `true` if at least one contested case matches the reference; otherwise `false`
+     */
+    public boolean contestedCaseExistsWithReference(String divorceCaseNumber, String authorisation) {
+        SearchSourceBuilder searchBuilder = new SearchSourceBuilder();
+        String escapeValue = StringEscapeUtils.escapeJava(StringEscapeUtils.escapeJson(divorceCaseNumber));
+        searchBuilder.query(QueryBuilders.boolQuery()
+            .must(QueryBuilders.matchQuery("reference", escapeValue).operator(Operator.AND)));
+
+        return esSearchCases(CaseType.CONTESTED, searchBuilder.toString(), authorisation).getTotal() > 0;
+    }
 }

@@ -48,13 +48,11 @@ class CourtReferenceDataConfigurationTest extends BaseTest {
     @Test
     void shouldLoadEastLondonCourtReferenceDataAndConvertKeysToLowerCase() throws Exception {
 
-
         CourtRefData courtRefData = CourtRefData.builder()
             .epimmsId("898213")
             .regionId("1")
             .courtName("EAST LONDON FAMILY COURT")
             .build();
-
 
         Map<String, CourtRefData> sourceData = Map.of(
             "fr_londonlist_4", courtRefData
