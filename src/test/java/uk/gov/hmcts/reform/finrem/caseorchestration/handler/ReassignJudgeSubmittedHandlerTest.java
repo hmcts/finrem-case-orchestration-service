@@ -10,19 +10,25 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.finrem.caseorchestration.FinremCallbackRequestFactory;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.YesOrNo;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.notifications.NotificationAudit;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.notifications.NotificationAuditCollectionItem;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.notifications.NotificationType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.NotificationAuditWrapper;
+import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.assigntojudge.consented.AssignToJudgeCorresponder;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -61,8 +67,21 @@ class ReassignJudgeSubmittedHandlerTest {
                 .notificationAuditWrapper(NotificationAuditWrapper.builder()
                     .notificationsAudits(List.of(
                         NotificationAuditCollectionItem.builder()
-                            .value(NotificationAudit.builder().emailTemplate(FR_ASSIGNED_TO_JUDGE.name()).build())
+                            .value(NotificationAudit.builder()
+                                .wasSent(YesOrNo.YES)
+                                .party(NotificationParty.APPLICANT.name())
+                                .notificationIdentifier(FR_ASSIGNED_TO_JUDGE.name())
+                                .build())
+                            .build(),
+
+                        NotificationAuditCollectionItem.builder()
+                            .value(NotificationAudit.builder()
+                                .wasSent(YesOrNo.YES)
+                                .party(NotificationParty.RESPONDENT.name())
+                                .notificationIdentifier(FR_ASSIGNED_TO_JUDGE.name())
+                                .build())
                             .build()
+
                     ))
                     .build())
                 .build()
@@ -70,7 +89,7 @@ class ReassignJudgeSubmittedHandlerTest {
 
         underTest.handle(callbackRequest, AUTH_TOKEN);
 
-        verifyNoInteractions(assignToJudgeCorresponder, correspondenceEventAuditOrchestrationService);
+        verifyNoInteractions(correspondenceEventAuditOrchestrationService);
     }
 
     static Stream<List<NotificationAuditCollectionItem>> notYetSentAudits() {
@@ -111,16 +130,17 @@ class ReassignJudgeSubmittedHandlerTest {
                     .build())
         );
 
-        SendCorrespondenceEvent event = mock(SendCorrespondenceEvent.class);
-        when(event.getNotificationTrackerId()).thenReturn(TRACKER_ID);
+        SendCorrespondenceEvent event = spy(SendCorrespondenceEvent.builder()
+            .notificationIdentifier(FR_ASSIGNED_TO_JUDGE.name())
+            .notificationParties(new ArrayList<>(List.of(NotificationParty.APPLICANT)))
+            .build());
         when(event.describeNotificationParties()).thenReturn("applicant");
 
         when(assignToJudgeCorresponder.buildSendCorrespondenceEvents(REASSIGN_JUDGE, callbackRequest.getCaseDetails(), AUTH_TOKEN))
-            .thenReturn(List.of(event));
+            .thenReturn(new ArrayList<>(List.of(event)));
 
         underTest.handle(callbackRequest, AUTH_TOKEN);
 
-        verify(event).setNotificationTrackerId(TRACKER_ID);
         String expectedActionName = "sending application referred to judge notification %s (%s)".formatted(
             TRACKER_ID, "applicant");
         verify(correspondenceEventAuditOrchestrationService).publishEvent(
@@ -130,5 +150,57 @@ class ReassignJudgeSubmittedHandlerTest {
         );
         verify(correspondenceEventAuditOrchestrationService).reconcileAndPersistAudits(eq(callbackRequest.getCaseDetails()),
             eq("markPendingNotificationsAsSent"), eq(event));
+    }
+
+    @Test
+    void giveApplicationReferredToJudgeNotificationWasSentToApplicant_whenHandled_thenStillSendNotificationToRespondent() {
+
+        FinremCallbackRequest callbackRequest = FinremCallbackRequestFactory.from(REASSIGN_JUDGE,
+            FinremCaseDetails.builder()
+                .data(FinremCaseData.builder()
+                    .notificationAuditWrapper(NotificationAuditWrapper.builder()
+                        .notificationEventId(TRACKER_ID)
+                        .notificationsAudits(List.of(
+                            NotificationAuditCollectionItem.builder()
+                                .value(
+                                    NotificationAudit.builder()
+                                        .type(NotificationType.POSTAL)
+                                        .notificationIdentifier(FR_ASSIGNED_TO_JUDGE.name())
+                                        .wasSent(YesOrNo.YES)
+                                        .party(NotificationParty.APPLICANT.name())
+                                        .build()
+                                )
+                                .build()
+                        ))
+                        .build())
+                    .build())
+        );
+
+        SendCorrespondenceEvent applicantEvent = spy(SendCorrespondenceEvent.builder()
+            .notificationIdentifier(FR_ASSIGNED_TO_JUDGE.name())
+            .notificationParties(new ArrayList<>(List.of(NotificationParty.APPLICANT)))
+            .build());
+
+        SendCorrespondenceEvent respondentEvent = spy(SendCorrespondenceEvent.builder()
+            .notificationIdentifier(FR_ASSIGNED_TO_JUDGE.name())
+            .notificationParties(new ArrayList<>(List.of(NotificationParty.RESPONDENT)))
+            .build());
+        when(respondentEvent.describeNotificationParties()).thenReturn("respondent");
+
+        when(assignToJudgeCorresponder.buildSendCorrespondenceEvents(REASSIGN_JUDGE, callbackRequest.getCaseDetails(), AUTH_TOKEN))
+            .thenReturn(new ArrayList<>(List.of(applicantEvent, respondentEvent)));
+
+        underTest.handle(callbackRequest, AUTH_TOKEN);
+
+        verify(applicantEvent, never()).setNotificationTrackerId(anyString());
+        String expectedActionName = "sending application referred to judge notification %s (%s)".formatted(
+            TRACKER_ID, "respondent");
+        verify(correspondenceEventAuditOrchestrationService).publishEvent(
+            eq(respondentEvent),
+            eq(expectedActionName),
+            any(Runnable.class)
+        );
+        verify(correspondenceEventAuditOrchestrationService).reconcileAndPersistAudits(eq(callbackRequest.getCaseDetails()),
+            eq("markPendingNotificationsAsSent"), eq(respondentEvent));
     }
 }
