@@ -30,6 +30,7 @@ class CaseManagementLocationServiceTest {
                 .epimmsId("438850")
                 .regionId("6")
                 .courtName("Swindon Combined Court")
+                .locationVenueName("Location Venue Name")
                 .build()
         ));
     }
@@ -43,6 +44,7 @@ class CaseManagementLocationServiceTest {
         assertThat(location).isNotNull();
         assertThat(location.getBaseLocation()).isEqualTo("438850");
         assertThat(location.getRegion()).isEqualTo("6");
+        assertThat(location.getLocationVenueName()).isEqualTo("Location Venue Name");
     }
 
     @Test
@@ -88,6 +90,7 @@ class CaseManagementLocationServiceTest {
         assertThat(location).isNotNull();
         assertThat(location.getBaseLocation()).isEqualTo("438850");
         assertThat(location.getRegion()).isEqualTo("6");
+        assertThat(location.getLocationVenueName()).isEqualTo("Location Venue Name");
     }
 
     private FinremCaseData createCaseData(BristolCourt bristolCourt) {
