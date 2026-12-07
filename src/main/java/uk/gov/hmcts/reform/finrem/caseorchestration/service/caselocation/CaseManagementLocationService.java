@@ -51,7 +51,7 @@ public class CaseManagementLocationService {
             log.info("Found court reference data for case id: {}, court name: {}: {}",
                 finremCaseData.getCcdCaseId(), selectedAllocatedCourt, courtRefData);
             return CaseLocation.builder().baseLocation(courtRefData.getEpimmsId()).region(courtRefData.getRegionId())
-                .locationVenueName(courtRefData.getLocationVenueName()).build();
+                .baseLocationName(courtRefData.getCourtName()).build();
         } else {
             log.warn("No court set case id: {}", finremCaseData != null ? finremCaseData.getCcdCaseId() : null);
             return null;
