@@ -13,8 +13,6 @@ public class CourtRefData {
     String epimmsId;
     @JsonProperty("region_id")
     String regionId;
-    @JsonProperty("fr_court_name")
+    @JsonProperty("ref_data_court_name")
     String courtName;
-    @JsonProperty("location_venue_name")
-    String locationVenueName;
 }

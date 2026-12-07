@@ -8,5 +8,5 @@ import lombok.Value;
 public class CaseLocation {
     String region;
     String baseLocation;
-    String locationVenueName;
+    String baseLocationName;
 }
