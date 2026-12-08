@@ -88,25 +88,49 @@ class UpdateCaseManagementLocationTaskTest {
     }
 
     @Test
-    void testExecuteTaskWhenCaseHasEastLondonCourtAndLocationIsNotNull() {
+    void testExecuteTaskWhenCaseHasOtherCourtAndLocationIsNull() {
         FinremCaseDetails finremCaseDetails = mock(FinremCaseDetails.class);
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.LONDON);
 
         when(finremCaseDetails.getData()).thenReturn(caseData);
-        when(caseManagementLocationService.getCaseLocation(caseData)).thenReturn(
-            CaseLocation.builder().region("region").baseLocation("East London").build());
 
         task.executeTask(finremCaseDetails);
 
         verify(caseManagementLocationService, never()).getCaseLocation(any());
     }
 
-    private FinremCaseData createCaseData(LondonCourt eastLondonCourt) {
+    @Test
+    void testExecuteTaskWhenCaseHasEastLondonAndLocationIsNotNull() {
+        FinremCaseDetails finremCaseDetails = mock(FinremCaseDetails.class);
+        FinremCaseData caseData = createCaseData(LondonCourt.EAST_LONDON_FAMILY_COURT);
+        caseData.setCaseManagementLocation(CaseLocation.builder().region("region").baseLocation("East London").build());
+
+        when(finremCaseDetails.getData()).thenReturn(caseData);
+
+        task.executeTask(finremCaseDetails);
+
+        verify(caseManagementLocationService, never()).getCaseLocation(any());
+    }
+
+    @Test
+    void testExecuteTaskWhenCaseHasOtherCourtAndLocationIsNotNull() {
+        FinremCaseDetails finremCaseDetails = mock(FinremCaseDetails.class);
+        FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.LONDON);
+        caseData.setCaseManagementLocation(CaseLocation.builder().region("region").baseLocation("Other Court").build());
+
+        when(finremCaseDetails.getData()).thenReturn(caseData);
+
+        task.executeTask(finremCaseDetails);
+
+        verify(caseManagementLocationService, never()).getCaseLocation(any());
+    }
+
+    private FinremCaseData createCaseData(LondonCourt londonCourt) {
         Court court = Court.builder()
             .region(Region.LONDON)
             .londonList(RegionLondonFrc.LONDON_CONSENTED_COURT)
             .courtListWrapper(DefaultCourtListWrapper.builder()
-                .londonCourtList(eastLondonCourt)
+                .londonCourtList(londonCourt)
                 .build())
             .build();
 

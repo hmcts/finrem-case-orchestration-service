@@ -29,7 +29,7 @@ public class UpdateCaseManagementLocationTask extends CsvFileProcessingTask {
     @Value("${cron.csvFile.decrypt.key:DUMMY_SECRET}")
     private String secret;
     private static final String TASK_NAME = "UpdateCaseManagementLocationTask";
-    private static final String SUMMARY = "DFR-5006";
+    private static final String SUMMARY = "DFR-5955";
     @Value("${cron.updateCaseManagementLocation.task.enabled:false}")
     private boolean taskEnabled;
     @Value("${cron.updateCaseManagementLocation.caseTypeId:FinancialRemedyConsented}")
