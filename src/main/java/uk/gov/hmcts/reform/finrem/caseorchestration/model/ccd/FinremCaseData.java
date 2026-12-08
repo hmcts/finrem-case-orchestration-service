@@ -481,6 +481,7 @@ public class FinremCaseData implements HasCaseDocument {
     private DynamicList caseManagementCategory;
     @JsonProperty("caseManagementLocation")
     private CaseLocation caseManagementLocation;
+    private String baseLocationName;
 
     @JsonIgnore
     public CaseDataMetricsWrapper getCaseDataMetricsWrapper() {

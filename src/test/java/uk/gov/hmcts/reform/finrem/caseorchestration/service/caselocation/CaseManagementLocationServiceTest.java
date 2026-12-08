@@ -43,7 +43,6 @@ class CaseManagementLocationServiceTest {
         assertThat(location).isNotNull();
         assertThat(location.getBaseLocation()).isEqualTo("438850");
         assertThat(location.getRegion()).isEqualTo("6");
-        assertThat(location.getBaseLocationName()).isEqualTo("Swindon Combined Court");
     }
 
     @Test
@@ -89,7 +88,6 @@ class CaseManagementLocationServiceTest {
         assertThat(location).isNotNull();
         assertThat(location.getBaseLocation()).isEqualTo("438850");
         assertThat(location.getRegion()).isEqualTo("6");
-        assertThat(location.getBaseLocationName()).isEqualTo("Swindon Combined Court");
     }
 
     private FinremCaseData createCaseData(BristolCourt bristolCourt) {

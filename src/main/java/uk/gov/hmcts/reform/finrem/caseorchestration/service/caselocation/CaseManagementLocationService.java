@@ -50,8 +50,37 @@ public class CaseManagementLocationService {
 
             log.info("Found court reference data for case id: {}, court name: {}: {}",
                 finremCaseData.getCcdCaseId(), selectedAllocatedCourt, courtRefData);
-            return CaseLocation.builder().baseLocation(courtRefData.getEpimmsId()).region(courtRefData.getRegionId())
-                .baseLocationName(courtRefData.getCourtName()).build();
+            return CaseLocation.builder().baseLocation(courtRefData.getEpimmsId()).region(courtRefData.getRegionId()).build();
+        } else {
+            log.warn("No court set case id: {}", finremCaseData != null ? finremCaseData.getCcdCaseId() : null);
+            return null;
+        }
+    }
+
+    /**
+     * Resolves the CCD case location from the selected court.
+     *
+     * @param finremCaseData CCD case data
+     * @return CourtRefData containing base location, court name and region,
+     *         or null if no matching court is found
+     */
+    public CourtRefData getCourtRefData(FinremCaseData finremCaseData) {
+
+        Optional<String> selectedAllocatedCourtOptional = Optional.ofNullable(finremCaseData)
+            .map(FinremCaseData::getSelectedAllocatedCourt)
+            .map(String::trim)
+            .filter(value -> !value.isEmpty());
+
+        if (selectedAllocatedCourtOptional.isPresent()) {
+            String selectedAllocatedCourt = selectedAllocatedCourtOptional.get();
+            String courtKey = selectedAllocatedCourt.toLowerCase(Locale.ROOT);
+            CourtRefData courtRefData = courtReferenceDataByName.get(courtKey);
+
+            if (courtRefData == null) {
+                log.warn("No court reference data found for case id: {}, court name: {}",
+                    finremCaseData.getCcdCaseId(), selectedAllocatedCourt);
+            }
+            return courtRefData;
         } else {
             log.warn("No court set case id: {}", finremCaseData != null ? finremCaseData.getCcdCaseId() : null);
             return null;
