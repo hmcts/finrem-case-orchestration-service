@@ -41,8 +41,10 @@ public class UpdateCaseManagementLocationTask extends CsvFileProcessingTask {
 
     private final CaseManagementLocationService caseManagementLocationService;
 
-    protected UpdateCaseManagementLocationTask(CaseReferenceCsvLoader csvLoader, CcdService ccdService, SystemUserService systemUserService,
-                                               FinremCaseDetailsMapper finremCaseDetailsMapper, CaseManagementLocationService caseManagementLocationService) {
+    protected UpdateCaseManagementLocationTask(CaseReferenceCsvLoader csvLoader, CcdService ccdService,
+                                               SystemUserService systemUserService,
+                                               FinremCaseDetailsMapper finremCaseDetailsMapper,
+                                               CaseManagementLocationService caseManagementLocationService) {
         super(csvLoader, ccdService, systemUserService, finremCaseDetailsMapper);
         this.caseManagementLocationService = caseManagementLocationService;
     }
@@ -118,7 +120,7 @@ public class UpdateCaseManagementLocationTask extends CsvFileProcessingTask {
                 .map(String::trim)
                 .filter(value -> !value.isEmpty()
                     && value.equalsIgnoreCase(LondonCourt.EAST_LONDON_FAMILY_COURT.getId()));
-            if(eastLondonCourtOptional.isPresent()) {
+            if (eastLondonCourtOptional.isPresent()) {
                 // Update the case management location field to a valid email address
                 log.info("Case {} - Updating case management location: {}",
                     finremCaseDetails.getId(), eastLondonCourtOptional.get());
@@ -132,7 +134,6 @@ public class UpdateCaseManagementLocationTask extends CsvFileProcessingTask {
                 finremCaseDetails.getId());
         }
     }
-
 
     void setSecret(String secret) {
         this.secret = secret;
