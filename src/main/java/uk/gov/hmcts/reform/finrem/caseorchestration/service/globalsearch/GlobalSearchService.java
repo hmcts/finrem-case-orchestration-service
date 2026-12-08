@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtRefData;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtEnhancedLocationData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.DynamicList;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.DynamicListElement;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
@@ -40,9 +40,11 @@ public class GlobalSearchService {
                 + "for {} case type with CCD ID: {}", finremCaseData.getCcdCaseType(), finremCaseData.getCcdCaseId());
             finremCaseData.setCaseManagementCategory(DynamicList.builder().value(element).listItems(List.of(element)).build());
             finremCaseData.setCaseNameHmctsInternal(getCaseNameHmctsInternal(finremCaseData));
-            CourtRefData courtRefData = caseManagementLocationService.getCourtRefData(finremCaseData);
-            finremCaseData.setCaseManagementLocation(caseManagementLocationService.getCaseLocation(finremCaseData));
-            finremCaseData.setBaseLocationName(courtRefData != null ? courtRefData.getCourtName() : null);
+            CourtEnhancedLocationData courtEnhancedLocationData = caseManagementLocationService.getCourtEnhancedLocationData(finremCaseData);
+            if (courtEnhancedLocationData != null) {
+                finremCaseData.setCaseManagementLocation(courtEnhancedLocationData.getCaseLocation());
+                finremCaseData.setBaseLocationName(courtEnhancedLocationData.getBaseLocationName());
+            }
             log.info("setGlobalSearchData::global search fields are set for {} case type with CCD ID: {}",
                 finremCaseData.getCcdCaseType(), finremCaseData.getCcdCaseId());
         }

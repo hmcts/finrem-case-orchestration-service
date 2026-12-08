@@ -2,6 +2,7 @@ package uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtEnhancedLocationData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtRefData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.BristolCourt;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseLocation;
@@ -38,32 +39,38 @@ class CaseManagementLocationServiceTest {
     void shouldReturnCaseLocationWhenCourtExists() {
         FinremCaseData caseData = createCaseData(BristolCourt.SWINDON_COMBINED_COURT);
 
-        CaseLocation location = service.getCaseLocation(caseData);
+        CourtEnhancedLocationData courtEnhancedLocationData = service.getCourtEnhancedLocationData(caseData);
+        CaseLocation location = courtEnhancedLocationData.getCaseLocation();
 
         assertThat(location).isNotNull();
         assertThat(location.getBaseLocation()).isEqualTo("438850");
         assertThat(location.getRegion()).isEqualTo("6");
+        assertThat(courtEnhancedLocationData.getBaseLocationName()).isEqualTo("Swindon Combined Court");
     }
 
     @Test
     void shouldReturnNullWhenCourtListDoesNotExist() {
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.SOUTHWEST);
+        CourtEnhancedLocationData courtEnhancedLocationData = service.getCourtEnhancedLocationData(caseData);
+        CaseLocation location = courtEnhancedLocationData != null ? courtEnhancedLocationData.getCaseLocation() : null;
 
-        assertThat(service.getCaseLocation(caseData)).isNull();
+        assertThat(location).isNull();
     }
 
     @Test
     void shouldReturnNullWhenCourtListValueIsUnknown() {
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.NORTHWEST);
-
-        assertThat(service.getCaseLocation(caseData)).isNull();
+        CourtEnhancedLocationData courtEnhancedLocationData = service.getCourtEnhancedLocationData(caseData);
+        CaseLocation location = courtEnhancedLocationData != null ? courtEnhancedLocationData.getCaseLocation() : null;
+        assertThat(location).isNull();
     }
 
     @Test
     void shouldReturnNullWhenCourtListValueIsBlank() {
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.SOUTHWEST);
-
-        assertThat(service.getCaseLocation(caseData)).isNull();
+        CourtEnhancedLocationData courtEnhancedLocationData = service.getCourtEnhancedLocationData(caseData);
+        CaseLocation location = courtEnhancedLocationData != null ? courtEnhancedLocationData.getCaseLocation() : null;
+        assertThat(location).isNull();
     }
 
     @Test
@@ -75,19 +82,21 @@ class CaseManagementLocationServiceTest {
                     .build())
                 .build())
             .build();
-
-        assertThat(service.getCaseLocation(caseData)).isNull();
+        CourtEnhancedLocationData courtEnhancedLocationData = service.getCourtEnhancedLocationData(caseData);
+        CaseLocation location = courtEnhancedLocationData != null ? courtEnhancedLocationData.getCaseLocation() : null;
+        assertThat(location).isNull();
     }
 
     @Test
     void shouldUseSelectedWorkingHearingCourt() {
         FinremCaseData caseData = createCaseData(BristolCourt.SWINDON_COMBINED_COURT);
-
-        CaseLocation location = service.getCaseLocation(caseData);
+        CourtEnhancedLocationData courtEnhancedLocationData = service.getCourtEnhancedLocationData(caseData);
+        CaseLocation location = courtEnhancedLocationData.getCaseLocation();
 
         assertThat(location).isNotNull();
         assertThat(location.getBaseLocation()).isEqualTo("438850");
         assertThat(location.getRegion()).isEqualTo("6");
+        assertThat(courtEnhancedLocationData.getBaseLocationName()).isEqualTo("Swindon Combined Court");
     }
 
     private FinremCaseData createCaseData(BristolCourt bristolCourt) {
