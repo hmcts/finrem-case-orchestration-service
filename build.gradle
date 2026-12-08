@@ -7,7 +7,7 @@ plugins {
     id 'org.sonarqube' version '7.2.3.7755'
     id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
-    id 'com.github.ben-manes.versions' version '0.53.0'
+    id 'com.github.ben-manes.versions' version '0.67.0'
     id 'uk.gov.hmcts.java' version '0.12.70'
     id 'au.com.dius.pact' version '4.6.20'
     id "info.solidsoft.pitest" version "1.15.0"
@@ -16,7 +16,7 @@ plugins {
 }
 
 def versions = [
-        guava                : '33.6.0-jre',
+        guava                : '33.8.0-jre',
         bspCommonLib         : '0.2.0',
         ccdClient            : '5.4.0',
         hmctsNotify          : '5.2.1-RELEASE',
@@ -45,6 +45,7 @@ project.ext {
     pactVersion = getCheckedOutGitCommitHash()
     springCloudBomVersion = "2025.1.3"
     restAssuredBomVersion = "5.5.7"
+    set('opentelemetry.version', '1.67.0')
 }
 
 group = 'uk.gov.hmcts.reform.finrem'
@@ -423,15 +424,11 @@ dependencyManagement {
         mavenBom "io.rest-assured:rest-assured-bom:${restAssuredBomVersion}"
     }
     dependencies {
-        //CVE-2023-33202
-        dependencySet(group: 'org.bouncycastle', version: '1.77') {
-            entry 'bcprov-jdk15on'
-            entry 'bouncy-castle-crypto-package'
-            entry 'bouncy_castle_crypto_package'
-            entry 'bouncy_castle_for_java'
-            entry 'legion-of-the-bouncy-castle'
-            entry 'legion-of-the-bouncy-castle-java-crytography-api'
-            entry 'the_bouncy_castle_crypto_package_for_java'
+        // CVE-2026-53914 was fixed in Kotlin 2.4.20.
+        dependencySet(group: 'org.jetbrains.kotlin', version: '2.4.21') {
+            entry 'kotlin-stdlib'
+            entry 'kotlin-stdlib-jdk7'
+            entry 'kotlin-stdlib-jdk8'
         }
     }
     // Remove this section once a newer Spring Boot version manages Tomcat 11.0.25 or later.
