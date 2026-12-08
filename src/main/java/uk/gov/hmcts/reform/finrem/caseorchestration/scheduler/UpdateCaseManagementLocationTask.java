@@ -1,21 +1,16 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.scheduler;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.ChangedRepresentative;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.LondonCourt;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.RepresentationUpdate;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.RepresentationUpdateHistoryCollection;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CcdService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.SystemUserService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CaseManagementLocationService;
-import uk.gov.hmcts.reform.finrem.caseorchestration.utils.EmailUtils;
 import uk.gov.hmcts.reform.finrem.caseorchestration.utils.csv.CaseReference;
 import uk.gov.hmcts.reform.finrem.caseorchestration.utils.csv.CaseReferenceCsvLoader;
 
@@ -23,8 +18,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static java.util.Objects.isNull;
-import static uk.gov.hmcts.reform.finrem.caseorchestration.helper.MaskHelper.maskEmail;
-import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ConsentedStatus.CASE_ADDED;
 
 /**
  *  Cron task to update case management location for cases which has East London location.
@@ -113,15 +106,12 @@ public class UpdateCaseManagementLocationTask extends CsvFileProcessingTask {
         return SUMMARY;
     }
 
-    private static final String UPDATED_EMAIL = "updated@amendedbycron.com";
-
     @Override
     protected void executeTask(FinremCaseDetails finremCaseDetails) {
         FinremCaseData caseData = finremCaseDetails.getData();
         log.info("Case {} Running UpdateCaseManagementLocationTask for this case", finremCaseDetails.getId());
 
-        if (isNull(caseData.getCaseManagementLocation())
-            && !CASE_ADDED.getId().equals(caseData.getState())) {
+        if (isNull(caseData.getCaseManagementLocation())) {
 
             Optional<String> eastLondonCourtOptional = Optional.of(caseData)
                 .map(FinremCaseData::getSelectedAllocatedCourt)
