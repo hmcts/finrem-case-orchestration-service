@@ -34,9 +34,9 @@ public class UpdateCaseManagementLocationTask extends CsvFileProcessingTask {
     private boolean taskEnabled;
     @Value("${cron.updateCaseManagementLocation.caseTypeId:FinancialRemedyConsented}")
     private String caseTypeId;
-    @Value("${cron.updateContactDetails.batchSize:1}")
+    @Value("${cron.updateCaseManagementLocation.batchSize:1}")
     private int batchSize;
-    @Value("${cron.updateContactDetails.caseListFileName:caserefs-encrypted.csv}")
+    @Value("${cron.updateCaseManagementLocation.caseListFileName:caserefs-encrypted.csv}")
     private String csvFile;
 
     private final CaseManagementLocationService caseManagementLocationService;
@@ -51,7 +51,7 @@ public class UpdateCaseManagementLocationTask extends CsvFileProcessingTask {
 
     @Override
     protected List<CaseReference> getCaseReferences() {
-        log.info("Starting UpdateContactDetailsTask Cron....\n"
+        log.info("Starting CaseManagementLocationService Cron....\n"
                 + "TASK_NAME: {}\n"
                 + "SUMMARY: {}\n"
                 + "TASK_ENABLED: {}\n"
@@ -74,7 +74,7 @@ public class UpdateCaseManagementLocationTask extends CsvFileProcessingTask {
         }
 
         String caseListFileName = getCaseListFileName();
-        log.info("Getting case references for UpdateContactDetailsTask migration from csv file {}", caseListFileName);
+        log.info("Getting case references for UpdateCaseManagementLocationTask migration from csv file {}", caseListFileName);
 
         CaseReferenceCsvLoader csvLoader = new CaseReferenceCsvLoader();
         List<CaseReference> caseReferences = csvLoader.loadCaseReferenceList(caseListFileName, secret);
