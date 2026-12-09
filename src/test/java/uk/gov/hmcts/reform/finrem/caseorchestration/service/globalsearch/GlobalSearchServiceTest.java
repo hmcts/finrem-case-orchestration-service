@@ -33,17 +33,20 @@ class GlobalSearchServiceTest {
     @Test
     void shouldSetGlobalSearchFieldsForConsentedCaseWhenFeatureIsEnabled() {
         FinremCaseData caseData = createConsentedCaseData();
-        CaseLocation expectedLocation = CaseLocation.builder().region("6").baseLocation("438850").build();
         CourtRefData courtRefData = CourtRefData.builder().regionId("6").epimmsId("438850").courtName("Court Name").build();
+
         when(featureToggleService.isGlobalSearchEnabled()).thenReturn(true);
         when(courtReferenceDataService.getCourtRefData(caseData)).thenReturn(courtRefData);
 
         globalSearchService.setGlobalSearchData(caseData);
 
+        CaseLocation expectedLocation = CaseLocation.builder().region("6").baseLocation("438850").build();
+        CaseLocation caseLocation = CaseLocation.builder().baseLocation(courtRefData.getEpimmsId()).region(courtRefData.getRegionId()).build();
+
         assertEquals("Jane vs Doe", caseData.getCaseNameHmctsInternal());
         assertEquals("FR Consented", caseData.getCaseManagementCategory().getValue().getCode());
-        CaseLocation caseLocation = CaseLocation.builder().baseLocation(courtRefData.getEpimmsId()).region(courtRefData.getRegionId()).build();
         assertEquals(expectedLocation, caseLocation);
+
         verify(courtReferenceDataService).getCourtRefData(caseData);
     }
 
