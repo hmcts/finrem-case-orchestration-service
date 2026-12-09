@@ -43,7 +43,8 @@ public class GlobalSearchService {
             finremCaseData.setCaseNameHmctsInternal(getCaseNameHmctsInternal(finremCaseData));
             CourtRefData courtRefData = courtReferenceDataService.getCourtRefData(finremCaseData);
             if (courtRefData != null) {
-                CaseLocation caseLocation = CaseLocation.builder().baseLocation(courtRefData.getEpimmsId()).region(courtRefData.getRegionId()).build();
+                CaseLocation caseLocation = CaseLocation.builder().baseLocation(courtRefData.getEpimmsId())
+                    .region(courtRefData.getRegionId()).build();
                 finremCaseData.setCaseManagementLocation(caseLocation);
                 finremCaseData.setBaseLocationName(courtRefData.getCourtName());
             }
