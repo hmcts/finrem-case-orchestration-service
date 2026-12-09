@@ -3,9 +3,7 @@ package uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtEnhancedLocationData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtRefData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseLocation;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 
 import java.util.Locale;
@@ -20,7 +18,7 @@ import java.util.Optional;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class CaseManagementLocationService {
+public class CourtReferenceDataService {
 
     private final Map<String, CourtRefData> courtReferenceDataByName;
 
@@ -28,10 +26,10 @@ public class CaseManagementLocationService {
      * Resolves the CCD case location from the selected court.
      *
      * @param finremCaseData CCD case data
-     * @return CourtEnhancedLocationData containing case location and base location name,
+     * @return CourtRefData containing case epimmsId, regionId and courtName,
      *         or null if no matching court is found
      */
-    public CourtEnhancedLocationData getCourtEnhancedLocationData(FinremCaseData finremCaseData) {
+    public CourtRefData getCourtRefData(FinremCaseData finremCaseData) {
 
         Optional<String> selectedAllocatedCourtOptional = Optional.ofNullable(finremCaseData)
             .map(FinremCaseData::getSelectedAllocatedCourt)
@@ -51,8 +49,7 @@ public class CaseManagementLocationService {
 
             log.info("Found court reference data for case id: {}, court name: {}: {}",
                 finremCaseData.getCcdCaseId(), selectedAllocatedCourt, courtRefData);
-            CaseLocation caseLocation = CaseLocation.builder().baseLocation(courtRefData.getEpimmsId()).region(courtRefData.getRegionId()).build();
-            return CourtEnhancedLocationData.builder().caseLocation(caseLocation).baseLocationName(courtRefData.getCourtName()).build();
+            return courtRefData;
         } else {
             log.warn("No court set case id: {}", finremCaseData != null ? finremCaseData.getCcdCaseId() : null);
             return null;

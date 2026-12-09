@@ -667,32 +667,32 @@
   "FR_kent_surreyList_15": {
     "epimms_id": "239985",
     "region_id": "5",
-    "fr_court_name": "Ashford Tribunal Center"
+    "ref_data_court_name": "Ashford Tribunal Centre"
   },
   "FR_clevelandList_10": {
     "epimms_id": "500233",
     "region_id": "3",
-    "fr_court_name": "Berwick Magistrates Court"
+    "ref_data_court_name": "Berwick Magistrates Court"
   },
   "FR_humberList_7": {
     "epimms_id": "359723",
     "region_id": "3",
-    "fr_court_name": "Beverley Magistrates Court"
+    "ref_data_court_name": "Beverley Magistrates Court"
   },
   "FR_bedfordshireList_3": {
     "epimms_id": "257431",
     "region_id": "5",
-    "fr_court_name": "Bury St Edmunds County Court And Family Court"
+    "ref_data_court_name": "Bury St Edmunds County Court And Family Court"
   },
   "FR_clevelandList_9": {
     "epimms_id": "476820",
     "region_id": "3",
-    "fr_court_name": "Darlington Magistrates Court"
+    "ref_data_court_name": "Darlington Magistrates Court"
   },
   "FR_NottinghamList_10": {
     "epimms_id": "484482",
     "region_id": "2",
-    "fr_court_name": "Derby Magistrates Court"
+    "ref_data_court_name": "Derby Magistrates Court"
   },
   "FR_highCourtList_1": {
     "epimms_id": "20262",
@@ -702,51 +702,51 @@
   "FR_bedfordshireList_13": {
     "epimms_id": "671879",
     "region_id": "5",
-    "fr_court_name": "King's Lynn Magistrates Court"
+    "ref_data_court_name": "King's Lynn Magistrates Court"
   },
   "FR_NottinghamList_9": {
     "epimms_id": "417439",
     "region_id": "2",
-    "fr_court_name": "Leicester Magistrates Court"
+    "ref_data_court_name": "Leicester Magistrates Court"
   },
   "FR_northwalesList_6": {
     "epimms_id": "361595",
     "region_id": "7",
-    "fr_court_name": "Llundudno Magistrates Court"
+    "ref_data_court_name": "Llundudno Magistrates Court"
   },
   "FR_kent_surreyList_13": {
     "epimms_id": "782795",
     "region_id": "5",
-    "fr_court_name": "Maidstone Magistrates Court"
+    "ref_data_court_name": "Maidstone Magistrates Court"
   },
   "FR_kent_surreyList_14": {
     "epimms_id": "771467",
     "region_id": "5",
-    "fr_court_name": "Medway Magistrates Court"
+    "ref_data_court_name": "Medway Magistrates Court"
   },
   "FR_NottinghamList_11": {
     "epimms_id": "618632",
     "region_id": "2",
-    "fr_court_name": "Nottingham Justice Center"
+    "ref_data_court_name": "Nottingham Justice Center"
   },
   "FR_bristolList_4": {
     "epimms_id": "817113",
     "region_id": "6",
-    "fr_court_name": "Salisbury Law Courts"
+    "ref_data_court_name": "Salisbury Law Courts"
   },
   "FR_clevelandList_11": {
     "epimms_id": "572158",
     "region_id": "3",
-    "fr_court_name": "South East Northumberland"
+    "ref_data_court_name": "South East Northumberland"
   },
   "FR_birminghamList_11": {
     "epimms_id": "736719",
     "region_id": "2",
-    "fr_court_name": "Warwickshire Justice Centre"
+    "ref_data_court_name": "Warwickshire Justice Centre"
   },
   " FR_kent_surreyList_12": {
     "epimms_id": "999969",
     "region_id": "5",
-    "fr_court_name": "The Oria"
+    "ref_data_court_name": "The Oria"
   }
 }
