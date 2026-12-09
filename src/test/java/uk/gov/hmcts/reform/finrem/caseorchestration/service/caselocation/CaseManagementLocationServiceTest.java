@@ -52,25 +52,22 @@ class CaseManagementLocationServiceTest {
     void shouldReturnNullWhenCourtListDoesNotExist() {
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.SOUTHWEST);
         CourtEnhancedLocationData courtEnhancedLocationData = service.getCourtEnhancedLocationData(caseData);
-        CaseLocation location = courtEnhancedLocationData != null ? courtEnhancedLocationData.getCaseLocation() : null;
 
-        assertThat(location).isNull();
+        assertThat(courtEnhancedLocationData).isNull();
     }
 
     @Test
     void shouldReturnNullWhenCourtListValueIsUnknown() {
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.NORTHWEST);
         CourtEnhancedLocationData courtEnhancedLocationData = service.getCourtEnhancedLocationData(caseData);
-        CaseLocation location = courtEnhancedLocationData != null ? courtEnhancedLocationData.getCaseLocation() : null;
-        assertThat(location).isNull();
+        assertThat(courtEnhancedLocationData).isNull();
     }
 
     @Test
     void shouldReturnNullWhenCourtListValueIsBlank() {
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.SOUTHWEST);
         CourtEnhancedLocationData courtEnhancedLocationData = service.getCourtEnhancedLocationData(caseData);
-        CaseLocation location = courtEnhancedLocationData != null ? courtEnhancedLocationData.getCaseLocation() : null;
-        assertThat(location).isNull();
+        assertThat(courtEnhancedLocationData).isNull();
     }
 
     @Test
@@ -83,8 +80,7 @@ class CaseManagementLocationServiceTest {
                 .build())
             .build();
         CourtEnhancedLocationData courtEnhancedLocationData = service.getCourtEnhancedLocationData(caseData);
-        CaseLocation location = courtEnhancedLocationData != null ? courtEnhancedLocationData.getCaseLocation() : null;
-        assertThat(location).isNull();
+        assertThat(courtEnhancedLocationData).isNull();
     }
 
     @Test

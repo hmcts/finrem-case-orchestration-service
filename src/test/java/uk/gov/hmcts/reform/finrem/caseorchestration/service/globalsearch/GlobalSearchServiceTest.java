@@ -79,7 +79,6 @@ class GlobalSearchServiceTest {
     void shouldUseFinancialRemedyWhenEitherNameIsMissing() {
         FinremCaseData caseData = createConsentedCaseData();
         caseData.getContactDetailsWrapper().setAppRespondentLName(null);
-
         when(featureToggleService.isGlobalSearchEnabled()).thenReturn(true);
         when(caseManagementLocationService.getCourtEnhancedLocationData(caseData)).thenReturn(null);
 
