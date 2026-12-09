@@ -7,7 +7,6 @@ import lombok.Value;
 
 @Builder
 @Value
-@AllArgsConstructor
 public class CourtRefData {
     @JsonProperty("epimms_id")
     String epimmsId;
