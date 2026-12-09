@@ -118,6 +118,7 @@ public class CUIDocumentsCategoriser extends DocumentCategoriser {
                  PENSION_STATEMENT,
                  LIFE_INSURANCE_INCLUDING_ENDOWMENT_POLICIES,
                  MANAGEMENT_ACCOUNTS -> getUpdatingDisclosureCategory(partyType);
+            case OTHER_DOCUMENT -> getOtherDocumentCategory(partyType, doc);
             default -> null;
         };
 
@@ -336,6 +337,17 @@ public class CUIDocumentsCategoriser extends DocumentCategoriser {
         return isApplicant(partyType)
             ? DocumentCategory.APPLICANT_DOCUMENTS_UPDATING_DISCLOSURE.getDocumentCategoryId()
             : DocumentCategory.RESPONDENT_DOCUMENTS_UPDATING_DISCLOSURE.getDocumentCategoryId();
+    }
+
+    private String getOtherDocumentCategory(CitizenPartyType partyType, CitizenUploadDocument doc) {
+        if (isFdr(doc)) {
+            return isApplicant(partyType)
+                ? DocumentCategory.FDR_DOCUMENTS_AND_FDR_BUNDLE_APPLICANT_OTHER.getDocumentCategoryId()
+                : DocumentCategory.FDR_DOCUMENTS_AND_FDR_BUNDLE_RESPONDENT_OTHER.getDocumentCategoryId();
+        }
+        return isApplicant(partyType)
+            ? DocumentCategory.APPLICANT_DOCUMENTS_MISCELLANEOUS_OR_OTHER.getDocumentCategoryId()
+            : DocumentCategory.RESPONDENT_DOCUMENTS_MISCELLANEOUS_OR_OTHER.getDocumentCategoryId();
     }
 
     private void setCategory(CitizenUploadDocument doc, String category) {
