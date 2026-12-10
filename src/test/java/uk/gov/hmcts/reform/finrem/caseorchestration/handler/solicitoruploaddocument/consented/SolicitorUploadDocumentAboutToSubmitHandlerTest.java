@@ -1,5 +1,6 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.handler.solicitoruploaddocument.consented;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -8,6 +9,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 import uk.gov.hmcts.reform.finrem.caseorchestration.FinremCallbackRequestFactory;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
@@ -15,14 +17,18 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseDocument;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.PensionType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.PensionTypeCollection;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.SolUploadDocument;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.SolUploadDocumentCollection;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.SolUploadDocumentType;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.State;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.YesOrNo;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.BinFileUrls;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.BinFileUrlsCollection;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GenericInputFields;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.globalsearch.GlobalSearchService;
 
 import java.util.HashMap;
 import java.util.List;
@@ -50,9 +56,48 @@ class SolicitorUploadDocumentAboutToSubmitHandlerTest {
     @Mock
     private FinremCaseDetailsMapper finremCaseDetailsMapper;
 
+    @Mock
+    private GlobalSearchService globalSearchService;
+
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(underTest, "globalSearchService", globalSearchService);
+    }
+
     @Test
     void testCanHandle() {
         assertCanHandle(underTest, CallbackType.ABOUT_TO_SUBMIT, CaseType.CONSENTED, EventType.SOLICITOR_UPLOAD_DOCUMENT);
+    }
+
+    @Test
+    void givenNewAmendedConsentOrderUploaded_whenHandled_thenLatestConsentOrderUpdated() {
+        CaseDocument existingDocument = caseDocument("existing.pdf");
+        CaseDocument amendedConsentOrder = caseDocument("amended-consent-order.pdf");
+
+        SolUploadDocumentCollection existing = SolUploadDocumentCollection.builder()
+            .value(SolUploadDocument.builder()
+                .documentType(SolUploadDocumentType.OTHER)
+                .documentLink(existingDocument)
+                .build())
+            .build();
+        SolUploadDocumentCollection newAmendedOrder = SolUploadDocumentCollection.builder()
+            .value(SolUploadDocument.builder()
+                .documentType(SolUploadDocumentType.AMEND_CONSENT_ORDER)
+                .documentLink(amendedConsentOrder)
+                .build())
+            .build();
+
+        FinremCaseData finremCaseDataBefore = FinremCaseData.builder()
+            .solUploadDocuments(List.of(existing))
+            .build();
+        FinremCaseData finremCaseData = FinremCaseData.builder()
+            .solUploadDocuments(List.of(newAmendedOrder, existing))
+            .build();
+
+        var response = underTest.handle(FinremCallbackRequestFactory.from(CASE_ID_IN_LONG,
+            finremCaseDataBefore, finremCaseData), AUTH_TOKEN);
+
+        assertThat(response.getData().getLatestConsentOrder()).isEqualTo(amendedConsentOrder);
     }
 
     @Test
@@ -65,10 +110,18 @@ class SolicitorUploadDocumentAboutToSubmitHandlerTest {
     }
 
     @Test
+    void givenReadyToSubmitWithStateReadyForHearing_whenHandled_thenCaseStateNotChanged() {
+        FinremCaseData finremCaseData = finremCaseDataWithReadyToSubmitDocument();
+
+        var response = underTest.handle(FinremCallbackRequestFactory.from(FinremCaseDetails
+            .builder().data(finremCaseData).state(State.READY_FOR_HEARING)), AUTH_TOKEN);
+
+        assertThat(response.getState()).isNull();
+    }
+
+    @Test
     void givenReadyToSubmit_whenHandled_thenSetInfoReceivedCaseStateAndWarningPopulated() {
-        FinremCaseData finremCaseData = FinremCaseData.builder()
-            .genericInputFields(GenericInputFields.builder().readyToSubmitDocument(YesOrNo.YES).build())
-            .build();
+        FinremCaseData finremCaseData = finremCaseDataWithReadyToSubmitDocument();
 
         var response = underTest.handle(FinremCallbackRequestFactory.from(finremCaseData), AUTH_TOKEN);
         assertAll(
@@ -169,4 +222,9 @@ class SolicitorUploadDocumentAboutToSubmitHandlerTest {
             .build();
     }
 
+    private static FinremCaseData finremCaseDataWithReadyToSubmitDocument() {
+        return FinremCaseData.builder()
+            .genericInputFields(GenericInputFields.builder().readyToSubmitDocument(YesOrNo.YES).build())
+            .build();
+    }
 }

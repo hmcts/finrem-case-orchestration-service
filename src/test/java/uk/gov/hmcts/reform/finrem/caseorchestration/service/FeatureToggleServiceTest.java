@@ -83,11 +83,6 @@ public class FeatureToggleServiceTest {
         }
 
         @Test
-        void isFinremWorkAllocationEnabledReturnsFalse() {
-            assertThat(featureToggleService.isFinremWorkAllocationEnabled()).isFalse();
-        }
-
-        @Test
         void isEstimatedAssetsChecklistV3EnabledReturnsFalse() {
             // default value is defined in src/test/resources/application.properties
             assertThat(featureToggleService.isEstimatedAssetsChecklistV3Enabled()).isFalse();
@@ -105,11 +100,6 @@ public class FeatureToggleServiceTest {
             assertThat(featureToggleService.isPaperEstimatedAssetsChecklistV3Enabled()).isFalse();
         }
 
-        @Test
-        void isAlwaysGenerateCUIAccessCodesEnabledReturnsFalse() {
-            // default value is defined in src/test/resources/application.properties
-            assertThat(featureToggleService.alwaysGenerateCUIAccessCodesEnabled()).isFalse();
-        }
     }
 
     @Nested
@@ -249,18 +239,4 @@ public class FeatureToggleServiceTest {
         }
     }
 
-    @Nested
-    @TestPropertySource(properties = {
-        "feature.toggle.always_generate_cui_access_codes_enabled=true"
-    })
-    class AlwaysGenerateCUIAccessCodesEnabledSwitchedOn {
-
-        @Autowired
-        private FeatureToggleService featureToggleService;
-
-        @Test
-        void alwaysGenerateCUIAccessCodesEnabledReturnsTrue() {
-            assertThat(featureToggleService.alwaysGenerateCUIAccessCodesEnabled()).isTrue();
-        }
-    }
 }
