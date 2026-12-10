@@ -31,7 +31,7 @@ class CourtReferenceDataConfigurationTest extends BaseTest {
         CourtRefData courtRefData = CourtRefData.builder()
             .epimmsId("827534")
             .regionId("7")
-            .courtName("ABERYSTWYTH JUSTICE CENTRE")
+            .courtName("Aberystwyth Justice Centre")
             .build();
 
         Map<String, CourtRefData> result = configuration.courtReferenceDataByName(objectMapper);
@@ -52,7 +52,7 @@ class CourtReferenceDataConfigurationTest extends BaseTest {
         CourtRefData courtRefData = CourtRefData.builder()
             .epimmsId("898213")
             .regionId("1")
-            .courtName("EAST LONDON FAMILY COURT")
+            .courtName("East London Family Court")
             .build();
 
 

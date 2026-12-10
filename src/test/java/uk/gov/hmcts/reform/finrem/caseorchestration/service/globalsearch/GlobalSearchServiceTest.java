@@ -5,11 +5,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseLocation;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtRefData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.FeatureToggleService;
-import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CaseManagementLocationService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CourtReferenceDataService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -24,7 +24,7 @@ class GlobalSearchServiceTest {
     private FeatureToggleService featureToggleService;
 
     @Mock
-    private CaseManagementLocationService caseManagementLocationService;
+    private CourtReferenceDataService courtReferenceDataService;
 
     @InjectMocks
     private GlobalSearchService globalSearchService;
@@ -32,16 +32,20 @@ class GlobalSearchServiceTest {
     @Test
     void shouldSetGlobalSearchFieldsForConsentedCaseWhenFeatureIsEnabled() {
         FinremCaseData caseData = createConsentedCaseData();
-        CaseLocation expectedLocation = CaseLocation.builder().region("6").baseLocation("438850").build();
+        CourtRefData courtRefData = CourtRefData.builder().regionId("6").epimmsId("438850").courtName("Court Name").build();
+
         when(featureToggleService.isGlobalSearchEnabled()).thenReturn(true);
-        when(caseManagementLocationService.getCaseLocation(caseData)).thenReturn(expectedLocation);
+        when(courtReferenceDataService.getCourtRefData(caseData)).thenReturn(courtRefData);
 
         globalSearchService.setGlobalSearchData(caseData);
 
         assertEquals("Jane vs Doe", caseData.getCaseNameHmctsInternal());
         assertEquals("FR Consented", caseData.getCaseManagementCategory().getValue().getCode());
-        assertEquals(expectedLocation, caseData.getCaseManagementLocation());
-        verify(caseManagementLocationService).getCaseLocation(caseData);
+        assertEquals(caseData.getCaseManagementLocation().getRegion(), courtRefData.getRegionId());
+        assertEquals(caseData.getCaseManagementLocation().getBaseLocation(), courtRefData.getEpimmsId());
+        assertEquals(caseData.getBaseLocationName(), courtRefData.getCourtName());
+
+        verify(courtReferenceDataService).getCourtRefData(caseData);
     }
 
     @Test
@@ -54,7 +58,7 @@ class GlobalSearchServiceTest {
         assertNull(caseData.getCaseNameHmctsInternal());
         assertNull(caseData.getCaseManagementCategory());
         assertNull(caseData.getCaseManagementLocation());
-        verifyNoInteractions(caseManagementLocationService);
+        verifyNoInteractions(courtReferenceDataService);
     }
 
     @Test
@@ -69,7 +73,7 @@ class GlobalSearchServiceTest {
         assertNull(caseData.getCaseNameHmctsInternal());
         assertNull(caseData.getCaseManagementCategory());
         assertNull(caseData.getCaseManagementLocation());
-        verifyNoInteractions(caseManagementLocationService);
+        verifyNoInteractions(courtReferenceDataService);
     }
 
     @Test
@@ -77,7 +81,7 @@ class GlobalSearchServiceTest {
         FinremCaseData caseData = createConsentedCaseData();
         caseData.getContactDetailsWrapper().setAppRespondentLName(null);
         when(featureToggleService.isGlobalSearchEnabled()).thenReturn(true);
-        when(caseManagementLocationService.getCaseLocation(caseData)).thenReturn(null);
+        when(courtReferenceDataService.getCourtRefData(caseData)).thenReturn(null);
 
         globalSearchService.setGlobalSearchData(caseData);
 

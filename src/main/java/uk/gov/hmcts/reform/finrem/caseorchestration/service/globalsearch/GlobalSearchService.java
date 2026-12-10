@@ -4,11 +4,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtRefData;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseLocation;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.DynamicList;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.DynamicListElement;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.FeatureToggleService;
-import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CaseManagementLocationService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CourtReferenceDataService;
 
 import java.util.List;
 
@@ -24,7 +26,7 @@ public class GlobalSearchService {
     private static final String FINANCIAL_REMEDY = "Financial Remedy";
     private static final String FR_CONSENTED = "FR Consented";
     private final FeatureToggleService featureToggleService;
-    private final CaseManagementLocationService caseManagementLocationService;
+    private final CourtReferenceDataService courtReferenceDataService;
     private final DynamicListElement element = DynamicListElement.builder().code(FR_CONSENTED).label(FR_CONSENTED).build();
 
     /**
@@ -39,7 +41,13 @@ public class GlobalSearchService {
                 + "for {} case type with CCD ID: {}", finremCaseData.getCcdCaseType(), finremCaseData.getCcdCaseId());
             finremCaseData.setCaseManagementCategory(DynamicList.builder().value(element).listItems(List.of(element)).build());
             finremCaseData.setCaseNameHmctsInternal(getCaseNameHmctsInternal(finremCaseData));
-            finremCaseData.setCaseManagementLocation(caseManagementLocationService.getCaseLocation(finremCaseData));
+            CourtRefData courtRefData = courtReferenceDataService.getCourtRefData(finremCaseData);
+            if (courtRefData != null) {
+                CaseLocation caseLocation = CaseLocation.builder().baseLocation(courtRefData.getEpimmsId())
+                    .region(courtRefData.getRegionId()).build();
+                finremCaseData.setCaseManagementLocation(caseLocation);
+                finremCaseData.setBaseLocationName(courtRefData.getCourtName());
+            }
             log.info("setGlobalSearchData::global search fields are set for {} case type with CCD ID: {}",
                 finremCaseData.getCcdCaseType(), finremCaseData.getCcdCaseId());
         }

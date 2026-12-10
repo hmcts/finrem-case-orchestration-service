@@ -24,7 +24,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.service.FeatureToggleService
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.IdamService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.OnlineFormDocumentService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.SelectedCourtService;
-import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CaseManagementLocationService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CourtReferenceDataService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.express.ExpressCaseService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.globalsearch.GlobalSearchService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.noc.nocworkflows.UpdateRepresentationWorkflowService;
@@ -47,7 +47,7 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.AUTH_TO
     GlobalSearchService.class,
     SolicitorCreateContestedAboutToSubmitHandler.class,
     FinremCaseDetailsMapper.class,
-    CaseManagementLocationService.class
+    CourtReferenceDataService.class
 })
 class CreateCaseMandatoryDataIntegrationTest {
 
@@ -70,7 +70,7 @@ class CreateCaseMandatoryDataIntegrationTest {
     @MockitoBean
     private SelectedCourtService selectedCourtService;
     @MockitoBean
-    private CaseManagementLocationService caseManagementLocationService;
+    private CourtReferenceDataService courtReferenceDataService;
 
     @Test
     void testCreateCaseValidateMandatoryData() throws Exception {
