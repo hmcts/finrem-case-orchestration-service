@@ -69,7 +69,7 @@ public class ReassignJudgeSubmittedHandler extends FinremSubmittedCallbackHandle
         List<String> errors = new ArrayList<>();
         if (!assignedToJudgeEvents.isEmpty()) {
             errors.addAll(
-                sendIssueApplicationCorrespondences(assignedToJudgeEvents, callbackRequest.getCaseDetails())
+                sendReassignJudgeCorrespondences(assignedToJudgeEvents, callbackRequest.getCaseDetails())
             );
         }
 
@@ -106,8 +106,8 @@ public class ReassignJudgeSubmittedHandler extends FinremSubmittedCallbackHandle
         events.removeIf(event -> event.getNotificationParties().isEmpty());
     }
 
-    private List<String> sendIssueApplicationCorrespondences(List<SendCorrespondenceEvent> events,
-                                                             FinremCaseDetails caseDetails) {
+    private List<String> sendReassignJudgeCorrespondences(List<SendCorrespondenceEvent> events,
+                                                          FinremCaseDetails caseDetails) {
 
         List<String> errors = new ArrayList<>();
         for (SendCorrespondenceEvent event : events) {
