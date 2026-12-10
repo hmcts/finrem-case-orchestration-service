@@ -11,9 +11,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Service responsible for determining CCD case location details
- * (base location and region) from the Financial Remedies Court
- * selected on a case.
+ * Service responsible for determining Court Ref Data
+ * (epimmsId, regionId and courtName) from the configuration.
  */
 @Service
 @Slf4j
@@ -23,7 +22,7 @@ public class CourtReferenceDataService {
     private final Map<String, CourtRefData> courtReferenceDataByName;
 
     /**
-     * Resolves the CCD case location from the selected court.
+     * Resolves the CourtRefData from the selected court.
      *
      * @param finremCaseData CCD case data
      * @return CourtRefData containing case epimmsId, regionId and courtName,
