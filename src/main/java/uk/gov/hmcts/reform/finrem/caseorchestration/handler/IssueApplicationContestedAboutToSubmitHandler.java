@@ -16,19 +16,27 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ScheduleOn
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.OnlineFormDocumentService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.issueapplication.IssueApplicationService;
 
+import java.time.Clock;
+import java.time.LocalDate;
+
+import static java.util.Objects.isNull;
+
 @Slf4j
 @Service
 public class IssueApplicationContestedAboutToSubmitHandler extends FinremAboutToSubmitCallbackHandler {
 
     private final OnlineFormDocumentService onlineFormDocumentService;
     private final IssueApplicationService issueApplicationService;
+    private final Clock clock;
 
     public IssueApplicationContestedAboutToSubmitHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
                                                          OnlineFormDocumentService onlineFormDocumentService,
-                                                         IssueApplicationService issueApplicationService) {
+                                                         IssueApplicationService issueApplicationService,
+                                                         Clock clock) {
         super(finremCaseDetailsMapper);
         this.onlineFormDocumentService = onlineFormDocumentService;
         this.issueApplicationService = issueApplicationService;
+        this.clock = clock;
     }
 
     @Override
@@ -61,12 +69,18 @@ public class IssueApplicationContestedAboutToSubmitHandler extends FinremAboutTo
         }
 
         generateCoverSheets(caseDetails, userAuthorisation);
+        setIssueDateIfAbsent(caseData);
 
-        return GenericAboutToStartOrSubmitCallbackResponse.<FinremCaseData>builder()
-            .data(callbackRequest.getCaseDetails().getData()).build();
+        return response(caseData);
     }
 
     private void generateCoverSheets(FinremCaseDetails caseDetails, String userAuthorisation) {
         issueApplicationService.generateCoverSheets(caseDetails, userAuthorisation);
+    }
+
+    private void setIssueDateIfAbsent(FinremCaseData caseData) {
+        if (isNull(caseData.getIssueDate())) {
+            caseData.setIssueDate(LocalDate.now(clock));
+        }
     }
 }
