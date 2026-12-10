@@ -1,5 +1,6 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.mapper.notificationrequest;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 import uk.gov.hmcts.reform.finrem.caseorchestration.config.CourtDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.config.CourtDetailsConfiguration;
 import uk.gov.hmcts.reform.finrem.caseorchestration.helper.ConsentedApplicationHelper;
@@ -54,6 +56,13 @@ class NotificationRequestBuilderTest {
     @Mock
     private ConsentedApplicationHelper consentedApplicationHelper;
 
+    private static final String CONSENTED_REPLY_TO_ID = "consented-reply-to-id";
+
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(builder, "consentedEmailReplyToId", CONSENTED_REPLY_TO_ID);
+    }
+
     @Test
     void givenConsentedCase_whenWithCaseDefaults_thenCaseDetailsPopulated() {
         mockCourtDetailsConfiguration();
@@ -72,7 +81,7 @@ class NotificationRequestBuilderTest {
         assertThat(notificationRequest.getContactCourtName()).isEqualTo("Test Court");
         assertThat(notificationRequest.getContactCourtEmail()).isEqualTo("test.court@test.com");
         assertThat(notificationRequest.getDivorceCaseNumber()).isEqualTo("3657-4535-2355-7545");
-        assertThat(notificationRequest.getEmailReplyToId()).isEqualTo("3f6a1cd4-812a-48d6-8fd9-067bf4884fd2");
+        assertThat(notificationRequest.getEmailReplyToId()).isEqualTo(CONSENTED_REPLY_TO_ID);
         assertThat(notificationRequest.getPhoneOpeningHours()).isEqualTo(CTSC_OPENING_HOURS);
         assertThat(notificationRequest.getRespondentName()).isEqualTo("Davey Duck");
         assertThat(notificationRequest.getSelectedCourt()).isNull();
@@ -108,7 +117,7 @@ class NotificationRequestBuilderTest {
         assertThat(notificationRequest.getContactCourtName()).isEqualTo("Test Court");
         assertThat(notificationRequest.getContactCourtEmail()).isEqualTo("test.court@test.com");
         assertThat(notificationRequest.getDivorceCaseNumber()).isEqualTo("3657-4535-2355-7545");
-        assertThat(notificationRequest.getEmailReplyToId()).isEqualTo("3f6a1cd4-812a-48d6-8fd9-067bf4884fd2");
+        assertThat(notificationRequest.getEmailReplyToId()).isEqualTo(CONSENTED_REPLY_TO_ID);
         assertThat(notificationRequest.getPhoneOpeningHours()).isEqualTo(CTSC_OPENING_HOURS);
         assertThat(notificationRequest.getRespondentName()).isEqualTo("Davey Duck");
         assertThat(notificationRequest.getSelectedCourt()).isNull();
