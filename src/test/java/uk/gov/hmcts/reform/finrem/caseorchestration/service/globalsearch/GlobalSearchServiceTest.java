@@ -6,7 +6,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtRefData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseLocation;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.FeatureToggleService;
@@ -40,12 +39,11 @@ class GlobalSearchServiceTest {
 
         globalSearchService.setGlobalSearchData(caseData);
 
-        CaseLocation expectedLocation = CaseLocation.builder().region("6").baseLocation("438850").build();
-        CaseLocation caseLocation = CaseLocation.builder().baseLocation(courtRefData.getEpimmsId()).region(courtRefData.getRegionId()).build();
-
         assertEquals("Jane vs Doe", caseData.getCaseNameHmctsInternal());
         assertEquals("FR Consented", caseData.getCaseManagementCategory().getValue().getCode());
-        assertEquals(expectedLocation, caseLocation);
+        assertEquals(caseData.getCaseManagementLocation().getRegion(), courtRefData.getRegionId());
+        assertEquals(caseData.getCaseManagementLocation().getBaseLocation(), courtRefData.getEpimmsId());
+        assertEquals(caseData.getBaseLocationName(), courtRefData.getCourtName());
 
         verify(courtReferenceDataService).getCourtRefData(caseData);
     }
