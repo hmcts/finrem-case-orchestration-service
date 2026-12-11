@@ -82,7 +82,8 @@ public enum CitizenUploadDocumentType {
     UNIVERSAL_CREDIT_STATEMENT("Universal credit statement"),
     UPDATING_DISCLOSURE("Updating disclosure"),
     WITNESS_STATEMENT("Witness statement"),
-    WITHOUT_PREJUDICE_OFFERS_FOR_SETTLEMENT("Without prejudice offers for settlement");
+    WITHOUT_PREJUDICE_OFFERS_FOR_SETTLEMENT("Without prejudice offers for settlement"),
+    OTHER_DOCUMENT("Other document");
 
     private final String id;
 
