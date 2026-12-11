@@ -16,7 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import uk.gov.hmcts.reform.bsp.common.model.document.Addressee;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.bulkscan.BulkScanEnvelopeCollectionItem;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.bulkscan.BulkScannerWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.AllocatedRegionWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.BarristerCollectionWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.Bin;
@@ -85,11 +85,13 @@ public class FinremCaseData implements HasCaseDocument {
     @JsonUnwrapped
     @Getter(AccessLevel.NONE)
     private CaseDataMetricsWrapper caseDataMetricsWrapper;
+    @JsonUnwrapped
+    @Getter(AccessLevel.NONE)
+    private BulkScannerWrapper bulkScannerWrapper;
     @JsonProperty(access = WRITE_ONLY)
     private String ccdCaseId;
     @JsonIgnore
     private CaseType ccdCaseType;
-    private List<BulkScanEnvelopeCollectionItem> bulkScanEnvelopes;
     private String divorceCaseNumber;
     private StageReached divorceStageReached;
     private CaseDocument divorceUploadEvidence1;
@@ -173,7 +175,6 @@ public class FinremCaseData implements HasCaseDocument {
     private String authorisationSolicitorAddress;
     private YesOrNo authorisationSigned;
     private AuthorisationSignedBy authorisationSignedBy;
-    private String bulkScanCaseReference;
     private List<ChildrenInfoCollection> childrenInfo;
     private CaseDocument formA;
     private List<DocumentCollectionItem> scannedD81s;
@@ -490,6 +491,14 @@ public class FinremCaseData implements HasCaseDocument {
             this.caseDataMetricsWrapper = new CaseDataMetricsWrapper();
         }
         return caseDataMetricsWrapper;
+    }
+
+    @JsonIgnore
+    public BulkScannerWrapper getBulkScannerWrapper() {
+        if (bulkScannerWrapper == null) {
+            this.bulkScannerWrapper = new BulkScannerWrapper();
+        }
+        return bulkScannerWrapper;
     }
 
     @JsonIgnore
