@@ -24,7 +24,6 @@ import static java.util.Objects.isNull;
 @Slf4j
 public class UpdateCaseManagementLocationTask extends EncryptedCsvFileProcessingTask {
 
-
     private static final String TASK_NAME = "UpdateCaseManagementLocationTask";
     private static final String SUMMARY = "DFR-5955";
     @Value("${cron.updateCaseManagementLocation.task.enabled:false}")
@@ -45,7 +44,6 @@ public class UpdateCaseManagementLocationTask extends EncryptedCsvFileProcessing
         super(csvLoader, ccdService, systemUserService, finremCaseDetailsMapper);
         this.caseManagementLocationService = caseManagementLocationService;
     }
-
 
     @Override
     protected String getCaseListFileName() {
