@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.FeatureToggleService;
-import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CaseManagementLocationService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CourtReferenceDataService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.globalsearch.GlobalSearchService;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -25,8 +25,8 @@ public class ContestedAboutToSubmitHandlerTestConfiguration {
     }
 
     @Bean
-    public CaseManagementLocationService caseManagementLocationService() {
-        return Mockito.mock(CaseManagementLocationService.class);
+    public CourtReferenceDataService caseManagementLocationService() {
+        return Mockito.mock(CourtReferenceDataService.class);
     }
 
     @Bean
