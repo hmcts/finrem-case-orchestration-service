@@ -30,6 +30,8 @@ public class SendCorrespondenceEvent {
     List<NotificationParty> notificationParties;
     NotificationRequest emailNotificationRequest;
     EmailTemplateNames emailTemplate;
+    @Setter
+    String notificationIdentifier;
     List<CaseDocument> documentsToPost;
     FinremCaseDetails caseDetails;
     FinremCaseDetails caseDetailsBefore;
@@ -67,6 +69,7 @@ public class SendCorrespondenceEvent {
             .party(notificationParty.name())
             .type(NotificationType.EMAIL)
             .emailTemplate(this.emailTemplate.name())
+            .notificationIdentifier(resolveNotificationIdentifier())
             .build());
     }
 
@@ -87,6 +90,7 @@ public class SendCorrespondenceEvent {
             // Email ID returned from notify API service calls - DFR-5573
             // .emailId(emailId.toString())
             .emailTemplate(this.emailTemplate.name())
+            .notificationIdentifier(resolveNotificationIdentifier())
             .build());
     }
 
@@ -107,6 +111,7 @@ public class SendCorrespondenceEvent {
             .party(notificationParty.name())
             .type(NotificationType.POSTAL)
             .attachedPostalDocs(getDocumentsToPostFilenames())
+            .notificationIdentifier(this.notificationIdentifier)
             .build());
     }
 
@@ -127,6 +132,7 @@ public class SendCorrespondenceEvent {
             .type(NotificationType.POSTAL)
             .letterId(letterId.toString())
             .attachedPostalDocs(getDocumentsToPostFilenames())
+            .notificationIdentifier(this.notificationIdentifier)
             .build());
     }
 
@@ -274,5 +280,15 @@ public class SendCorrespondenceEvent {
             .map(SendCorrespondenceEvent::getAudits)
             .flatMap(List::stream)
             .anyMatch(audit -> NotificationType.POSTAL.equals(audit.getType()));
+    }
+
+    private String resolveNotificationIdentifier() {
+        if (notificationIdentifier != null) {
+            return notificationIdentifier;
+        }
+        if (emailTemplate == null) {
+            throw new IllegalStateException("Either notificationIdentifier or emailTemplate must be set");
+        }
+        return emailTemplate.name();
     }
 }
