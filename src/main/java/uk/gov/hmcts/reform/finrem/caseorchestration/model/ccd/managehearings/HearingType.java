@@ -18,7 +18,11 @@ public enum HearingType {
     APPEAL_HEARING("Appeal Hearing (Financial Remedy)"),
     APPLICATION_HEARING("Application Hearing"),
     RETRIAL_HEARING("Retrial Hearing"),
-    PTR("Pre-Trial Review (PTR)");
+    PTR("Pre-Trial Review (PTR)"),
+    PRELIMINARY_ISSUES("Preliminary Issues"),
+    NON_COMPLIANCE("Non-Compliance"),
+    JUDGEMENT("Judgement"),
+    ON_PAPERS("On Papers");
 
     private final String id;
 
@@ -30,5 +34,4 @@ public enum HearingType {
     public static HearingType getHearingType(DynamicList hearingTypeDynamicList) {
         return HearingType.valueOf(hearingTypeDynamicList.getValue().getCode());
     }
-
 }
