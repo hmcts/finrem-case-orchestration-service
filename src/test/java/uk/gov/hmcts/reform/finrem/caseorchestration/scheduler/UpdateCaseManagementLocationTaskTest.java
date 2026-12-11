@@ -56,7 +56,6 @@ class UpdateCaseManagementLocationTaskTest {
         MockitoAnnotations.openMocks(this);
     }
 
-
     @Test
     void testExecuteTaskWhenCaseHasEastLondonCourtAndLocationIsNull() {
         FinremCaseDetails finremCaseDetails = mock(FinremCaseDetails.class);
