@@ -46,7 +46,7 @@ public enum CitizenUploadDocumentType {
     PAYSLIPS("Payslips"),
     PENSION_REPORT_EXPERT_REPORT("Pension report/ expert report"),
     PENSION_STATEMENT("Pension statement"),
-    PERSONAL_SELLING_SIGHT_STATEMENT("Personal selling sight statement"),
+    PERSONAL_SELLING_SITE_STATEMENT("Personal selling site statement"),
     POINTS_OF_CLAIM_DEFENCE("Points of claim/defence"),
     POSITION_STATEMENT("Position statement"),
     POTENTIAL_BORROWING_CAPACITY_MORTGAGE_CAPACITIES(
@@ -82,7 +82,8 @@ public enum CitizenUploadDocumentType {
     UNIVERSAL_CREDIT_STATEMENT("Universal credit statement"),
     UPDATING_DISCLOSURE("Updating disclosure"),
     WITNESS_STATEMENT("Witness statement"),
-    WITHOUT_PREJUDICE_OFFERS_FOR_SETTLEMENT("Without prejudice offers for settlement");
+    WITHOUT_PREJUDICE_OFFERS_FOR_SETTLEMENT("Without prejudice offers for settlement"),
+    OTHER_DOCUMENT("Other document");
 
     private final String id;
 
