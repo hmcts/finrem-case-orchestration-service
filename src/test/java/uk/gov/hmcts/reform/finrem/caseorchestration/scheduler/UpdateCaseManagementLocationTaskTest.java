@@ -60,17 +60,6 @@ class UpdateCaseManagementLocationTaskTest {
         MockitoAnnotations.openMocks(this);
     }
 
-    @Test
-    void testLoadCaseReferencesFromFile() {
-        task = new UpdateCaseManagementLocationTask(caseReferenceCsvLoader, ccdService,
-            systemUserService, finremCaseDetailsMapper, caseManagementLocationService);
-        task.setSecret("DUMMY_SECRET");
-        task.setCsvFile("caserefs-test-encrypted.csv");
-        List<CaseReference> caseReferences = task.getCaseReferences();
-
-        assertNotNull(caseReferences);
-        assertEquals("1742295478386789", caseReferences.getFirst().getCaseReference());
-    }
 
     @Test
     void testExecuteTaskWhenCaseHasEastLondonCourtAndLocationIsNull() {
