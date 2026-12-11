@@ -186,7 +186,6 @@ public class DocumentRemovalService {
                 String fieldName = field.getKey();
                 JsonNode fieldValue = field.getValue();
 
-
                 if (isDocumentEntry(fieldValue, documentUrl)) {
                     fieldsToRemove.add(fieldName);
                 } else {

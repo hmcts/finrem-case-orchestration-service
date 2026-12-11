@@ -96,7 +96,6 @@ public class ManageHearingsAboutToSubmitHandler extends FinremAboutToSubmitCallb
 
         manageHearingActionService.updateTabData(finremCaseData);
 
-
         List<SendCorrespondenceEvent> sendCorrespondenceEvents = manageHearingsCorresponder.buildCorrespondenceEventsIfNeeded(
             actionSelection, callbackRequest, userAuthorisation);
         createNotificationAuditRows(callbackRequest, sendCorrespondenceEvents
