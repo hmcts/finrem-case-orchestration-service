@@ -44,12 +44,18 @@ public class PBAPaymentService {
     private String contestedDescription;
 
     public PaymentResponse makePayment(String authToken, CaseDetails caseDetails) {
+        log.info("Inside makePayment for ccdCaseId : {}", caseDetails.getId());
         PaymentRequestWithSiteID paymentRequest = buildPaymentRequest(caseDetails);
-        return pbaPaymentClient.makePaymentWithSiteId(authToken, paymentRequest);
+        log.info("paymentRequest: {}", paymentRequest);
+        PaymentResponse paymentResponse = pbaPaymentClient.makePaymentWithSiteId(authToken, paymentRequest);
+        log.info("paymentResponse : {} ", paymentResponse);
+        return paymentResponse;
     }
 
     protected PaymentRequestWithSiteID buildPaymentRequest(CaseDetails caseDetails) {
         FeeRequest feeRequest = buildFeeRequest(caseDetails.getData());
+        log.info("Fee request : {} ", feeRequest);
+
         return buildPaymentRequestWithFee(caseDetails, feeRequest);
     }
 
