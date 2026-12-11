@@ -33,7 +33,7 @@ import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.test.Assertions.assertCanHandle;
 
 @ExtendWith(MockitoExtension.class)
-class HearingsAboutToStartHandlerTest {
+class ManageHearingsAboutToStartHandlerTest {
 
     @Mock
     private PartyService partyService;
