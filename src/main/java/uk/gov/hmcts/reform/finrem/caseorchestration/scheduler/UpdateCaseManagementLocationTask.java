@@ -11,10 +11,8 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.LondonCourt;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CcdService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.SystemUserService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CaseManagementLocationService;
-import uk.gov.hmcts.reform.finrem.caseorchestration.utils.csv.CaseReference;
 import uk.gov.hmcts.reform.finrem.caseorchestration.utils.csv.CaseReferenceCsvLoader;
 
-import java.util.List;
 import java.util.Optional;
 
 import static java.util.Objects.isNull;
@@ -24,19 +22,18 @@ import static java.util.Objects.isNull;
  */
 @Component
 @Slf4j
-public class UpdateCaseManagementLocationTask extends CsvFileProcessingTask {
+public class UpdateCaseManagementLocationTask extends EncryptedCsvFileProcessingTask {
 
-    @Value("${cron.csvFile.decrypt.key:DUMMY_SECRET}")
-    private String secret;
+
     private static final String TASK_NAME = "UpdateCaseManagementLocationTask";
     private static final String SUMMARY = "DFR-5955";
     @Value("${cron.updateCaseManagementLocation.task.enabled:false}")
     private boolean taskEnabled;
     @Value("${cron.updateCaseManagementLocation.caseTypeId:FinancialRemedyConsented}")
     private String caseTypeId;
-    @Value("${cron.updateCaseManagementLocation.batchSize:1}")
+    @Value("${cron.updateCaseManagementLocation.batchSize:100}")
     private int batchSize;
-    @Value("${cron.updateCaseManagementLocation.caseListFileName:caserefs-encrypted.csv}")
+    @Value("${cron.updateCaseManagementLocation.caseListFileName:updateCaseManagementLocation-encrypted.csv}")
     private String csvFile;
 
     private final CaseManagementLocationService caseManagementLocationService;
@@ -49,39 +46,6 @@ public class UpdateCaseManagementLocationTask extends CsvFileProcessingTask {
         this.caseManagementLocationService = caseManagementLocationService;
     }
 
-    @Override
-    protected List<CaseReference> getCaseReferences() {
-        log.info("Starting CaseManagementLocationService Cron....\n"
-                + "TASK_NAME: {}\n"
-                + "SUMMARY: {}\n"
-                + "TASK_ENABLED: {}\n"
-                + "BATCH_SIZE: {}\n"
-                + "CASE_TYPE_ID: {}\n"
-                + "CSV_FILE: {}\n"
-                + "SECRET KEY EXIST: {}",
-            getTaskName(),
-            getSummary(),
-            taskEnabled,
-            batchSize,
-            caseTypeId,
-            getCaseListFileName(),
-            secret != null && !secret.isEmpty());
-
-        if (secret.isEmpty()) {
-            log.error("Secret key is empty. Unable to decrypt the csv file. "
-                + "Please configure Azure Key Vault or set the secret key [cron-csv-file-decrypt-key].");
-            return List.of();
-        }
-
-        String caseListFileName = getCaseListFileName();
-        log.info("Getting case references for UpdateCaseManagementLocationTask migration from csv file {}", caseListFileName);
-
-        CaseReferenceCsvLoader csvLoader = new CaseReferenceCsvLoader();
-        List<CaseReference> caseReferences = csvLoader.loadCaseReferenceList(caseListFileName, secret);
-
-        log.info("CaseReferences has {} cases.", caseReferences.size());
-        return caseReferences;
-    }
 
     @Override
     protected String getCaseListFileName() {
