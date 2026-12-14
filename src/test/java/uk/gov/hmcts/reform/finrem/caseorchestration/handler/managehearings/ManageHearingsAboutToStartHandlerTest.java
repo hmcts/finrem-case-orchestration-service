@@ -118,6 +118,18 @@ class ManageHearingsAboutToStartHandlerTest {
             callbackRequest.getCaseDetails(), TestConstants.AUTH_TOKEN);
     }
 
+    @Test
+    void givenAnyRequest_whenHandled_shouldContainNewHearingTypes() {
+        FinremCallbackRequest callbackRequest = buildCallbackRequest(ManageHearingsAction.ADD_HEARING);
+
+        var response = handler.handle(callbackRequest, TestConstants.AUTH_TOKEN);
+
+        assertThat(response.getData().getManageHearingsWrapper().getWorkingHearing()
+            .getHearingTypeDynamicList().getListItems())
+            .extracting(DynamicListElement::getLabel)
+            .contains("Judgement", "Non-Compliance", "Preliminary Issues", "On Papers");
+    }
+
     private FinremCallbackRequest buildCallbackRequest(ManageHearingsAction manageHearingsAction) {
         return FinremCallbackRequest.builder()
             .caseDetails(FinremCaseDetails.builder().data(
