@@ -3,14 +3,17 @@ package uk.gov.hmcts.reform.finrem.caseorchestration.scheduler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import uk.gov.hmcts.reform.ccd.client.model.CaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtRefData;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseLocation;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.LondonCourt;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CcdService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.SystemUserService;
-import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CaseManagementLocationService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CourtReferenceDataService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.utils.csv.CaseReferenceCsvLoader;
 
 import java.util.Optional;
@@ -28,21 +31,21 @@ public class UpdateCaseManagementLocationTask extends EncryptedCsvFileProcessing
     private static final String SUMMARY = "DFR-5955";
     @Value("${cron.updateCaseManagementLocation.task.enabled:false}")
     private boolean taskEnabled;
-    @Value("${cron.updateCaseManagementLocation.caseTypeId:FinancialRemedyConsented}")
+    @Value("${cron.updateCaseManagementLocation.caseTypeId:FinancialRemedyMVP2}")
     private String caseTypeId;
     @Value("${cron.updateCaseManagementLocation.batchSize:100}")
     private int batchSize;
     @Value("${cron.updateCaseManagementLocation.caseListFileName:updateCaseManagementLocation-encrypted.csv}")
     private String csvFile;
 
-    private final CaseManagementLocationService caseManagementLocationService;
+    private final CourtReferenceDataService courtReferenceDataService;
 
     protected UpdateCaseManagementLocationTask(CaseReferenceCsvLoader csvLoader, CcdService ccdService,
                                                SystemUserService systemUserService,
                                                FinremCaseDetailsMapper finremCaseDetailsMapper,
-                                               CaseManagementLocationService caseManagementLocationService) {
+                                               CourtReferenceDataService courtReferenceDataService) {
         super(csvLoader, ccdService, systemUserService, finremCaseDetailsMapper);
-        this.caseManagementLocationService = caseManagementLocationService;
+        this.courtReferenceDataService = courtReferenceDataService;
     }
 
     @Override
@@ -71,30 +74,38 @@ public class UpdateCaseManagementLocationTask extends EncryptedCsvFileProcessing
     }
 
     @Override
-    protected void executeTask(FinremCaseDetails finremCaseDetails) {
+    protected boolean isUpdatedRequired(CaseDetails caseDetails) {
+        FinremCaseDetails finremCaseDetails = finremCaseDetailsMapper.mapToFinremCaseDetails(caseDetails);
         FinremCaseData caseData = finremCaseDetails.getData();
-        log.info("Case {} Running UpdateCaseManagementLocationTask for this case", finremCaseDetails.getId());
 
         if (isNull(caseData.getCaseManagementLocation())) {
-
+            log.info("Case {} checking UpdateCaseManagementLocationTask for this case", finremCaseDetails.getId());
             Optional<String> eastLondonCourtOptional = Optional.of(caseData)
                 .map(FinremCaseData::getSelectedAllocatedCourt)
                 .map(String::trim)
                 .filter(value -> !value.isEmpty()
                     && value.equalsIgnoreCase(LondonCourt.EAST_LONDON_FAMILY_COURT.getId()));
-            if (eastLondonCourtOptional.isPresent()) {
-                // Update the case management location field to a valid email address
-                log.info("Case {} - Updating case management location: {}",
-                    finremCaseDetails.getId(), eastLondonCourtOptional.get());
-                caseData.setCaseManagementLocation(caseManagementLocationService.getCaseLocation(caseData));
-                log.info("Case {}  - Case management location updated successfully to {}",
-                    finremCaseDetails.getId(), caseData.getCaseManagementLocation().getBaseLocation());
-            }
-
-        } else {
-            log.info("Case {}  - Not updated - May be location is not null or state is CASE_ADDED",
-                finremCaseDetails.getId());
+            return eastLondonCourtOptional.isPresent();
         }
+       return false;
+    }
+
+
+    @Override
+    protected void executeTask(FinremCaseDetails finremCaseDetails) {
+        FinremCaseData caseData = finremCaseDetails.getData();
+        log.info("Case {} - Updating case management location",
+            finremCaseDetails.getId());
+        CourtRefData courtRefData = courtReferenceDataService.getCourtRefData(caseData);
+        if (courtRefData != null) {
+            CaseLocation caseLocation = CaseLocation.builder().baseLocation(courtRefData.getEpimmsId())
+                .region(courtRefData.getRegionId()).build();
+            caseData.setCaseManagementLocation(caseLocation);
+            caseData.setBaseLocationName(courtRefData.getCourtName());
+        }
+       log.info("Case {}  - Case management location updated successfully to {}",
+                    finremCaseDetails.getId(), caseData.getCaseManagementLocation().getBaseLocation());
+
     }
 
     void setSecret(String secret) {
