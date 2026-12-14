@@ -7,7 +7,7 @@ plugins {
     id 'org.sonarqube' version '7.2.3.7755'
     id 'org.springframework.boot' version '4.1.1'
     id 'io.spring.dependency-management' version '1.1.7'
-    id 'com.github.ben-manes.versions' version '0.53.0'
+    id 'com.github.ben-manes.versions' version '0.67.0'
     id 'uk.gov.hmcts.java' version '0.12.70'
     id 'au.com.dius.pact' version '4.6.20'
     id "info.solidsoft.pitest" version "1.15.0"
@@ -16,7 +16,7 @@ plugins {
 }
 
 def versions = [
-        guava                : '33.6.0-jre',
+        guava                : '33.8.0-jre',
         bspCommonLib         : '0.2.0',
         ccdClient            : '5.4.0',
         hmctsNotify          : '5.2.1-RELEASE',
@@ -33,7 +33,7 @@ def versions = [
         tika                 : '3.3.3',
         amClient             : '1.60.1',
         sendLetterClient     : '5.1.1',
-        elasticSearch        : '8.19.24',
+        elasticSearch        : '8.19.26',
         retry                : '1.3.4',
         commonsValidator     : '1.10.1',
         commonsBeanUtils     : '1.11.0',
@@ -45,6 +45,7 @@ project.ext {
     pactVersion = getCheckedOutGitCommitHash()
     springCloudBomVersion = "2025.1.3"
     restAssuredBomVersion = "5.5.7"
+    set('opentelemetry.version', '1.67.0')
 }
 
 group = 'uk.gov.hmcts.reform.finrem'
@@ -161,6 +162,9 @@ tasks.withType(Test).configureEach {
 test {
     maxHeapSize = "2g"
     failFast = true
+    filter {
+        excludeTestsMatching '*.EmailNotificationIntegrationTest'
+    }
 }
 
 // before committing a change, make sure task still works
@@ -333,6 +337,26 @@ tasks.register('functional', Test) {
     description = "Runs functional Tests"
     setTestClassesDirs(sourceSets.functional.output.classesDirs)
     setClasspath(sourceSets.functional.runtimeClasspath)
+    finalizedBy 'notifyIntegrationTest'
+}
+
+tasks.register('notifyIntegrationTest', Test) {
+    description = 'Runs EmailNotificationIntegrationTest against GOV.UK Notify (needs UK_GOV_NOTIFY_API_KEY)'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    maxHeapSize = '2g'
+    filter {
+        includeTestsMatching '*.EmailNotificationIntegrationTest'
+    }
+    doFirst {
+        def envFile = project.file('./.aat-env')
+        if (!System.getenv('UK_GOV_NOTIFY_API_KEY') && envFile.exists()) {
+            envFile.readLines()
+                .find { it.startsWith('UK_GOV_NOTIFY_API_KEY=') }
+                ?.with { environment('UK_GOV_NOTIFY_API_KEY', it.substring(it.indexOf('=') + 1)) }
+        }
+    }
 }
 
 tasks.register('contractTest', Test) {
@@ -400,22 +424,18 @@ dependencyManagement {
         mavenBom "io.rest-assured:rest-assured-bom:${restAssuredBomVersion}"
     }
     dependencies {
-        //CVE-2023-33202
-        dependencySet(group: 'org.bouncycastle', version: '1.77') {
-            entry 'bcprov-jdk15on'
-            entry 'bouncy-castle-crypto-package'
-            entry 'bouncy_castle_crypto_package'
-            entry 'bouncy_castle_for_java'
-            entry 'legion-of-the-bouncy-castle'
-            entry 'legion-of-the-bouncy-castle-java-crytography-api'
-            entry 'the_bouncy_castle_crypto_package_for_java'
+        // CVE-2026-53914 was fixed in Kotlin 2.4.20.
+        dependencySet(group: 'org.jetbrains.kotlin', version: '2.4.21') {
+            entry 'kotlin-stdlib'
+            entry 'kotlin-stdlib-jdk7'
+            entry 'kotlin-stdlib-jdk8'
         }
     }
     // Remove this section once a newer Spring Boot version manages Tomcat 11.0.25 or later.
     dependencies {
         dependency "org.apache.tomcat.embed:tomcat-embed-core:11.0.29"
         dependency "org.apache.tomcat.embed:tomcat-embed-el:11.0.29"
-        dependency "org.apache.tomcat.embed:tomcat-embed-websocket:11.0.25"
+        dependency "org.apache.tomcat.embed:tomcat-embed-websocket:11.0.29"
     }
 }
 
