@@ -39,14 +39,15 @@ public class GlobalSearchService {
         if (featureToggleService.isGlobalSearchEnabled() && finremCaseData != null && finremCaseData.isConsentedApplication()) {
             log.info("setGlobalSearchData::Received request to set global search fields "
                 + "for {} case type with CCD ID: {}", finremCaseData.getCcdCaseType(), finremCaseData.getCcdCaseId());
-            finremCaseData.setCaseManagementCategory(DynamicList.builder().value(element).listItems(List.of(element)).build());
-            finremCaseData.setCaseNameHmctsInternal(getCaseNameHmctsInternal(finremCaseData));
+            finremCaseData.getGlobalSearchWrapper()
+                .setCaseManagementCategory(DynamicList.builder().value(element).listItems(List.of(element)).build());
+            finremCaseData.getGlobalSearchWrapper().setCaseNameHmctsInternal(getCaseNameHmctsInternal(finremCaseData));
             CourtRefData courtRefData = courtReferenceDataService.getCourtRefData(finremCaseData);
             if (courtRefData != null) {
                 CaseLocation caseLocation = CaseLocation.builder().baseLocation(courtRefData.getEpimmsId())
                     .region(courtRefData.getRegionId()).build();
-                finremCaseData.setCaseManagementLocation(caseLocation);
-                finremCaseData.setBaseLocationName(courtRefData.getCourtName());
+                finremCaseData.getGlobalSearchWrapper().setCaseManagementLocation(caseLocation);
+                finremCaseData.getGlobalSearchWrapper().setBaseLocationName(courtRefData.getCourtName());
             }
             log.info("setGlobalSearchData::global search fields are set for {} case type with CCD ID: {}",
                 finremCaseData.getCcdCaseType(), finremCaseData.getCcdCaseId());
