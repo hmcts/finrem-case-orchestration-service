@@ -78,7 +78,7 @@ public class UpdateCaseManagementLocationTask extends EncryptedCsvFileProcessing
         FinremCaseDetails finremCaseDetails = finremCaseDetailsMapper.mapToFinremCaseDetails(caseDetails);
         FinremCaseData caseData = finremCaseDetails.getData();
 
-        if (isNull(caseData.getCaseManagementLocation())) {
+        if (isNull(caseData.getGlobalSearchWrapper().getCaseManagementLocation())) {
             log.info("Case {} checking UpdateCaseManagementLocationTask for this case", finremCaseDetails.getId());
             Optional<String> eastLondonCourtOptional = Optional.of(caseData)
                 .map(FinremCaseData::getSelectedAllocatedCourt)
@@ -100,11 +100,11 @@ public class UpdateCaseManagementLocationTask extends EncryptedCsvFileProcessing
         if (courtRefData != null) {
             CaseLocation caseLocation = CaseLocation.builder().baseLocation(courtRefData.getEpimmsId())
                 .region(courtRefData.getRegionId()).build();
-            caseData.setCaseManagementLocation(caseLocation);
-            caseData.setBaseLocationName(courtRefData.getCourtName());
+            caseData.getGlobalSearchWrapper().setCaseManagementLocation(caseLocation);
+            caseData.getGlobalSearchWrapper().setBaseLocationName(courtRefData.getCourtName());
         }
        log.info("Case {}  - Case management location updated successfully to {}",
-                    finremCaseDetails.getId(), caseData.getCaseManagementLocation().getBaseLocation());
+                    finremCaseDetails.getId(), caseData.getGlobalSearchWrapper().getCaseManagementLocation().getBaseLocation());
 
     }
 

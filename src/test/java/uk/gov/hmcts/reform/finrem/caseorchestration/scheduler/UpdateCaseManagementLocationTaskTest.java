@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import uk.gov.hmcts.reform.ccd.client.model.CaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.CourtRefData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseLocation;
@@ -24,11 +25,12 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.service.SystemUserService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.caselocation.CourtReferenceDataService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.utils.csv.CaseReferenceCsvLoader;
 
+import java.util.Map;
+
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,90 +52,83 @@ class UpdateCaseManagementLocationTaskTest {
     @Mock
     private CourtReferenceDataService courtReferenceDataService;
 
+    @Mock
+    private FinremCaseDetails finremCaseDetails;
+
+    @Mock
+    private CaseDetails caseDetails;
+
     @InjectMocks
     private UpdateCaseManagementLocationTask task;
 
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
+        when(caseDetails.getData()).thenReturn(Map.of());
+        when(finremCaseDetailsMapper.mapToFinremCaseDetails(caseDetails)).thenReturn(finremCaseDetails);
     }
 
     @Test
     void testExecuteTaskWhenCaseHasEastLondonCourtAndLocationIsNull() {
-        FinremCaseDetails finremCaseDetails = mock(FinremCaseDetails.class);
         FinremCaseData caseData = createCaseData(LondonCourt.EAST_LONDON_FAMILY_COURT);
         when(finremCaseDetails.getData()).thenReturn(caseData);
         when(courtReferenceDataService.getCourtRefData(caseData)).thenReturn(
             CourtRefData.builder().regionId("region").epimmsId("East London").courtName("East London Court").build());
 
         task.executeTask(finremCaseDetails);
-        assertNotNull(caseData.getCaseManagementLocation());
-        assertEquals("East London", caseData.getCaseManagementLocation().getBaseLocation());
+        assertNotNull(caseData.getGlobalSearchWrapper().getCaseManagementLocation());
+        assertEquals("East London", caseData.getGlobalSearchWrapper().getCaseManagementLocation().getBaseLocation());
         verify(courtReferenceDataService, times(1)).getCourtRefData(any());
     }
 
     @Test
-    void testExecuteTaskWhenCaseHasOtherLondonCourtAndLocationIsNull() {
-        FinremCaseDetails finremCaseDetails = mock(FinremCaseDetails.class);
-        FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.LONDON);
-
+    void testExecuteTaskWhenCaseHasEastLondonCourtAndLocationIsNotNull() {
+        FinremCaseData caseData = createCaseData(LondonCourt.EAST_LONDON_FAMILY_COURT);
         when(finremCaseDetails.getData()).thenReturn(caseData);
+        when(courtReferenceDataService.getCourtRefData(caseData)).thenReturn(
+            CourtRefData.builder().regionId("region").epimmsId("East London").courtName("East London Court").build());
 
         task.executeTask(finremCaseDetails);
 
-        verify(courtReferenceDataService, never()).getCourtRefData(any());
+        verify(courtReferenceDataService, times(0)).getCourtRefData(any());
+    }
+
+    @Test
+    void testExecuteTaskWhenCaseHasOtherLondonCourtAndLocationIsNull() {
+        FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.LONDON);
+        when(finremCaseDetails.getData()).thenReturn(caseData);
+        assertFalse(task.isUpdatedRequired(caseDetails));
     }
 
     @Test
     void testExecuteTaskWhenCaseHasLiverpoolAndLocationIsNull() {
-        FinremCaseDetails finremCaseDetails = mock(FinremCaseDetails.class);
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.NORTHWEST);
-
         when(finremCaseDetails.getData()).thenReturn(caseData);
-
-        task.executeTask(finremCaseDetails);
-
-        verify(courtReferenceDataService, never()).getCourtRefData(any());
-
+        assertFalse(task.isUpdatedRequired(caseDetails));
     }
 
     @Test
     void testExecuteTaskWhenCaseHasEastLondonAndLocationIsNotNull() {
-        FinremCaseDetails finremCaseDetails = mock(FinremCaseDetails.class);
         FinremCaseData caseData = createCaseData(LondonCourt.EAST_LONDON_FAMILY_COURT);
-        caseData.setCaseManagementLocation(CaseLocation.builder().region("region").baseLocation("East London").build());
-
+        caseData.getGlobalSearchWrapper().setCaseManagementLocation(CaseLocation.builder().region("region").baseLocation("East London").build());
         when(finremCaseDetails.getData()).thenReturn(caseData);
-
-        task.executeTask(finremCaseDetails);
-
-        verify(courtReferenceDataService, never()).getCourtRefData(any());
+        assertFalse(task.isUpdatedRequired(caseDetails));
     }
 
     @Test
     void testExecuteTaskWhenCaseHasOtherLondonCourtAndLocationIsNotNull() {
-        FinremCaseDetails finremCaseDetails = mock(FinremCaseDetails.class);
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.LONDON);
-        caseData.setCaseManagementLocation(CaseLocation.builder().region("region").baseLocation("Other Court").build());
-
+        caseData.getGlobalSearchWrapper().setCaseManagementLocation(CaseLocation.builder().region("region").baseLocation("Other Court").build());
         when(finremCaseDetails.getData()).thenReturn(caseData);
-
-        task.executeTask(finremCaseDetails);
-
-        verify(courtReferenceDataService, never()).getCourtRefData(any());
+        assertFalse(task.isUpdatedRequired(caseDetails));
     }
 
     @Test
     void testExecuteTaskWhenCaseHasOtherCourtAndLocationIsNotNull() {
-        FinremCaseDetails finremCaseDetails = mock(FinremCaseDetails.class);
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.NORTHWEST);
-        caseData.setCaseManagementLocation(CaseLocation.builder().region("region").baseLocation("Other Court").build());
-
+        caseData.getGlobalSearchWrapper().setCaseManagementLocation(CaseLocation.builder().region("region").baseLocation("Other Court").build());
         when(finremCaseDetails.getData()).thenReturn(caseData);
-
-        task.executeTask(finremCaseDetails);
-
-        verify(courtReferenceDataService, never()).getCourtRefData(any());
+        assertFalse(task.isUpdatedRequired(caseDetails));
     }
 
     private FinremCaseData createCaseData(LondonCourt londonCourt) {
@@ -174,5 +169,4 @@ class UpdateCaseManagementLocationTaskTest {
                 .build())
             .build();
     }
-
 }
