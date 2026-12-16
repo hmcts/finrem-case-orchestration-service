@@ -87,9 +87,8 @@ public class UpdateCaseManagementLocationTask extends EncryptedCsvFileProcessing
                     && value.equalsIgnoreCase(LondonCourt.EAST_LONDON_FAMILY_COURT.getId()));
             return eastLondonCourtOptional.isPresent();
         }
-       return false;
+        return false;
     }
-
 
     @Override
     protected void executeTask(FinremCaseDetails finremCaseDetails) {
