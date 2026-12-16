@@ -156,7 +156,6 @@ public class SendOrderCorresponder {
     }
 
     private List<CaseDocument> getDocumentsToPostForApplicantAndRespondent(FinremCaseDetails caseDetails) {
-        // Copied from FinremContestedSendOrderCorresponder.getCaseDocuments
         FinremCaseData finremCaseData = caseDetails.getData();
         List<OrderSentToPartiesCollection> sentToPartiesCollection = finremCaseData.getOrdersSentToPartiesCollection();
         List<CaseDocument> caseDocuments = new ArrayList<>();

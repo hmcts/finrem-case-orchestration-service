@@ -39,11 +39,11 @@ class GlobalSearchServiceTest {
 
         globalSearchService.setGlobalSearchData(caseData);
 
-        assertEquals("Jane vs Doe", caseData.getCaseNameHmctsInternal());
-        assertEquals("FR Consented", caseData.getCaseManagementCategory().getValue().getCode());
-        assertEquals(caseData.getCaseManagementLocation().getRegion(), courtRefData.getRegionId());
-        assertEquals(caseData.getCaseManagementLocation().getBaseLocation(), courtRefData.getEpimmsId());
-        assertEquals(caseData.getBaseLocationName(), courtRefData.getCourtName());
+        assertEquals("Jane vs Doe", caseData.getGlobalSearchWrapper().getCaseNameHmctsInternal());
+        assertEquals("FR Consented", caseData.getGlobalSearchWrapper().getCaseManagementCategory().getValue().getCode());
+        assertEquals(caseData.getGlobalSearchWrapper().getCaseManagementLocation().getRegion(), courtRefData.getRegionId());
+        assertEquals(caseData.getGlobalSearchWrapper().getCaseManagementLocation().getBaseLocation(), courtRefData.getEpimmsId());
+        assertEquals(caseData.getGlobalSearchWrapper().getBaseLocationName(), courtRefData.getCourtName());
 
         verify(courtReferenceDataService).getCourtRefData(caseData);
     }
@@ -55,9 +55,9 @@ class GlobalSearchServiceTest {
 
         globalSearchService.setGlobalSearchData(caseData);
 
-        assertNull(caseData.getCaseNameHmctsInternal());
-        assertNull(caseData.getCaseManagementCategory());
-        assertNull(caseData.getCaseManagementLocation());
+        assertNull(caseData.getGlobalSearchWrapper().getCaseNameHmctsInternal());
+        assertNull(caseData.getGlobalSearchWrapper().getCaseManagementCategory());
+        assertNull(caseData.getGlobalSearchWrapper().getCaseManagementLocation());
         verifyNoInteractions(courtReferenceDataService);
     }
 
@@ -70,9 +70,9 @@ class GlobalSearchServiceTest {
 
         globalSearchService.setGlobalSearchData(caseData);
 
-        assertNull(caseData.getCaseNameHmctsInternal());
-        assertNull(caseData.getCaseManagementCategory());
-        assertNull(caseData.getCaseManagementLocation());
+        assertNull(caseData.getGlobalSearchWrapper().getCaseNameHmctsInternal());
+        assertNull(caseData.getGlobalSearchWrapper().getCaseManagementCategory());
+        assertNull(caseData.getGlobalSearchWrapper().getCaseManagementLocation());
         verifyNoInteractions(courtReferenceDataService);
     }
 
@@ -85,9 +85,9 @@ class GlobalSearchServiceTest {
 
         globalSearchService.setGlobalSearchData(caseData);
 
-        assertEquals("Financial Remedy", caseData.getCaseNameHmctsInternal());
-        assertEquals("FR Consented", caseData.getCaseManagementCategory().getValue().getCode());
-        assertNull(caseData.getCaseManagementLocation());
+        assertEquals("Financial Remedy", caseData.getGlobalSearchWrapper().getCaseNameHmctsInternal());
+        assertEquals("FR Consented", caseData.getGlobalSearchWrapper().getCaseManagementCategory().getValue().getCode());
+        assertNull(caseData.getGlobalSearchWrapper().getCaseManagementLocation());
     }
 
     private FinremCaseData createConsentedCaseData() {
