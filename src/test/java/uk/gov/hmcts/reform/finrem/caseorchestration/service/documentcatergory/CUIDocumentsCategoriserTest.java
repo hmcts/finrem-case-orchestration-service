@@ -43,6 +43,7 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CitizenUplo
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CitizenUploadDocumentType.MARKET_APPRAISAL_OR_VALUATION_OF_FAMILY_HOME;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CitizenUploadDocumentType.MEDICAL_REPORT;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CitizenUploadDocumentType.OPEN_OFFERS;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CitizenUploadDocumentType.OTHER_DOCUMENT;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CitizenUploadDocumentType.OTHER_PROPERTY_VALUATION;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CitizenUploadDocumentType.PENSION_REPORT_EXPERT_REPORT;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CitizenUploadDocumentType.POINTS_OF_CLAIM_DEFENCE;
@@ -317,6 +318,14 @@ class CUIDocumentsCategoriserTest {
 
             respondent(CASE_SUMMARY, FDR, FDR_DOCUMENTS_AND_FDR_BUNDLE_RESPONDENT_OTHER),
 
+            applicant(OTHER_DOCUMENT, NON_FDR, DocumentCategory.APPLICANT_DOCUMENTS_MISCELLANEOUS_OR_OTHER),
+
+            respondent(OTHER_DOCUMENT, NON_FDR, DocumentCategory.RESPONDENT_DOCUMENTS_MISCELLANEOUS_OR_OTHER),
+
+            applicant(OTHER_DOCUMENT, FDR, FDR_DOCUMENTS_AND_FDR_BUNDLE_APPLICANT_OTHER),
+
+            respondent(OTHER_DOCUMENT, FDR, FDR_DOCUMENTS_AND_FDR_BUNDLE_RESPONDENT_OTHER),
+
             applicant(POSITION_STATEMENT, FDR, FDR_DOCUMENTS_AND_FDR_BUNDLE_APPLICANT_POSITION_STATEMENTS),
 
             applicant(POSITION_STATEMENT, NON_FDR, DocumentCategory.HEARING_DOCUMENTS_APPLICANT_POSITION_STATEMENT),
@@ -512,7 +521,7 @@ class CUIDocumentsCategoriserTest {
             applicant(CitizenUploadDocumentType.CAR_INSURANCE_LOAN_STATEMENT, NON_FDR,
                 DocumentCategory.APPLICANT_DOCUMENTS_UPDATING_DISCLOSURE),
 
-            applicant(CitizenUploadDocumentType.PERSONAL_SELLING_SIGHT_STATEMENT, NON_FDR,
+            applicant(CitizenUploadDocumentType.PERSONAL_SELLING_SITE_STATEMENT, NON_FDR,
                 DocumentCategory.APPLICANT_DOCUMENTS_UPDATING_DISCLOSURE),
 
             applicant(CitizenUploadDocumentType.SCHOOL_FEES, NON_FDR,
