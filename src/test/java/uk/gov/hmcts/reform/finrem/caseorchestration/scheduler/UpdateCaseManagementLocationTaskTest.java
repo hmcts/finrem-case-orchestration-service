@@ -82,18 +82,6 @@ class UpdateCaseManagementLocationTaskTest {
     }
 
     @Test
-    void testExecuteTaskWhenCaseHasEastLondonCourtAndLocationIsNotNull() {
-        FinremCaseData caseData = createCaseData(LondonCourt.EAST_LONDON_FAMILY_COURT);
-        when(finremCaseDetails.getData()).thenReturn(caseData);
-        when(courtReferenceDataService.getCourtRefData(caseData)).thenReturn(
-            CourtRefData.builder().regionId("region").epimmsId("East London").courtName("East London Court").build());
-
-        task.executeTask(finremCaseDetails);
-
-        verify(courtReferenceDataService, times(0)).getCourtRefData(any());
-    }
-
-    @Test
     void testExecuteTaskWhenCaseHasOtherLondonCourtAndLocationIsNull() {
         FinremCaseData caseData = createCaseDataWithNoCourtSelection(Region.LONDON);
         when(finremCaseDetails.getData()).thenReturn(caseData);

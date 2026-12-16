@@ -102,10 +102,13 @@ public class UpdateCaseManagementLocationTask extends EncryptedCsvFileProcessing
                 .region(courtRefData.getRegionId()).build();
             caseData.getGlobalSearchWrapper().setCaseManagementLocation(caseLocation);
             caseData.getGlobalSearchWrapper().setBaseLocationName(courtRefData.getCourtName());
-        }
-       log.info("Case {}  - Case management location updated successfully to {}",
-                    finremCaseDetails.getId(), caseData.getGlobalSearchWrapper().getCaseManagementLocation().getBaseLocation());
+            log.info("Case {}  - Case management location updated successfully to {}",
+                finremCaseDetails.getId(), caseData.getGlobalSearchWrapper().getCaseManagementLocation().getBaseLocation());
 
+        } else {
+            log.warn("Case {} - Could not find court reference data for selected allocated court {}",
+                finremCaseDetails.getId(), caseData.getSelectedAllocatedCourt());
+        }
     }
 
     void setSecret(String secret) {
