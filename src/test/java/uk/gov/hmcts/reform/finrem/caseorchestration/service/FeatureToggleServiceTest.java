@@ -53,12 +53,6 @@ public class FeatureToggleServiceTest {
         }
 
         @Test
-        void isPBAUsingCaseTypeEnabledReturnsFalse() {
-            // default value is defined in src/test/resources/application.properties
-            assertThat(featureToggleService.isPBAUsingCaseTypeEnabled()).isFalse();
-        }
-
-        @Test
         void isSecureDocEnabledReturnsTrue() {
             // default value is defined in src/test/resources/application.properties
             assertThat(featureToggleService.isSecureDocEnabled()).isTrue();
@@ -83,11 +77,6 @@ public class FeatureToggleServiceTest {
         }
 
         @Test
-        void isFinremWorkAllocationEnabledReturnsFalse() {
-            assertThat(featureToggleService.isFinremWorkAllocationEnabled()).isFalse();
-        }
-
-        @Test
         void isEstimatedAssetsChecklistV3EnabledReturnsFalse() {
             // default value is defined in src/test/resources/application.properties
             assertThat(featureToggleService.isEstimatedAssetsChecklistV3Enabled()).isFalse();
@@ -105,18 +94,12 @@ public class FeatureToggleServiceTest {
             assertThat(featureToggleService.isPaperEstimatedAssetsChecklistV3Enabled()).isFalse();
         }
 
-        @Test
-        void isAlwaysGenerateCUIAccessCodesEnabledReturnsFalse() {
-            // default value is defined in src/test/resources/application.properties
-            assertThat(featureToggleService.alwaysGenerateCUIAccessCodesEnabled()).isFalse();
-        }
     }
 
     @Nested
     @TestPropertySource(properties = {
         "feature.toggle.send_to_frc=true",
         "feature.toggle.assign_case_access=true",
-        "feature.toggle.pba_case_type=true",
         "feature.toggle.estimated_assets_checklist_V3_enabled=true",
         "feature.toggle.global_search_enabled=true",
         "feature.toggle.paper_estimated_assets_checklist_V3_enabled=true"
@@ -134,11 +117,6 @@ public class FeatureToggleServiceTest {
         @Test
         void isAssignCaseAccessEnabledReturnsTrue() {
             assertThat(featureToggleService.isAssignCaseAccessEnabled()).isTrue();
-        }
-
-        @Test
-        void isPbaToggleEnabledReturnsTrue() {
-            assertThat(featureToggleService.isPBAUsingCaseTypeEnabled()).isTrue();
         }
 
         @Test
@@ -161,7 +139,6 @@ public class FeatureToggleServiceTest {
     @TestPropertySource(properties = {
         "feature.toggle.send_to_frc=false",
         "feature.toggle.assign_case_access=false",
-        "feature.toggle.pba_case_type=false",
         "feature.toggle.global_search_enabled=false",
         "feature.toggle.send_letter_recipient_check=false",
         "feature.toggle.secure_doc_enabled=false",
@@ -196,11 +173,6 @@ public class FeatureToggleServiceTest {
         @Test
         void isAssignCaseAccessEnabledReturnsFalse() {
             assertThat(featureToggleService.isAssignCaseAccessEnabled()).isFalse();
-        }
-
-        @Test
-        void isPbaToggleEnabledReturnsFalse() {
-            assertThat(featureToggleService.isPBAUsingCaseTypeEnabled()).isFalse();
         }
 
         @Test
@@ -246,21 +218,6 @@ public class FeatureToggleServiceTest {
         @Test
         public void isFinremCitizenUiEnabled() {
             assertThat(featureToggleService.isFinremCitizenUiEnabled()).isFalse();
-        }
-    }
-
-    @Nested
-    @TestPropertySource(properties = {
-        "feature.toggle.always_generate_cui_access_codes_enabled=true"
-    })
-    class AlwaysGenerateCUIAccessCodesEnabledSwitchedOn {
-
-        @Autowired
-        private FeatureToggleService featureToggleService;
-
-        @Test
-        void alwaysGenerateCUIAccessCodesEnabledReturnsTrue() {
-            assertThat(featureToggleService.alwaysGenerateCUIAccessCodesEnabled()).isTrue();
         }
     }
 }

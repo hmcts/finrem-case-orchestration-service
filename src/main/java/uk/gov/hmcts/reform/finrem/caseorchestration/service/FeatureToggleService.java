@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.ALWAYS_GENERATE_CUI_ACCESS_CODES_ENABLED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.ASSIGN_CASE_ACCESS;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.CASE_FILE_VIEW_ENABLED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.DELETE_OLD_BP_COVERSHEET_ENABLED;
@@ -23,13 +22,11 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.ESTIMA
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.EXPRESS_PILOT_ENABLED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.EXUI3990_WORKAROUND_ENABLED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.FINREM_CITIZEN_UI_ENABLED;
-import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.FINREM_WORK_ALLOCATION_ENABLED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.GLOBAL_SEARCH_ENABLED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.INTERVENER_ENABLED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.MANAGE_CASE_DOCS_DELETE_ENABLED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.MANAGE_HEARING_ENABLED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.PAPER_ESTIMATED_ASSETS_CHECKLIST_V3_ENABLED;
-import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.PAYMENT_REQUEST_USING_CASE_TYPE;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.SECURE_DOC_ENABLED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.SEND_LETTER_RECIPIENT_CHECK;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.Features.SEND_TO_FRC;
@@ -69,10 +66,6 @@ public class FeatureToggleService {
      */
     public boolean isAssignCaseAccessEnabled() {
         return isFeatureEnabled(ASSIGN_CASE_ACCESS);
-    }
-
-    public boolean isPBAUsingCaseTypeEnabled() {
-        return isFeatureEnabled(PAYMENT_REQUEST_USING_CASE_TYPE);
     }
 
     /*
@@ -137,10 +130,6 @@ public class FeatureToggleService {
         return isFeatureEnabled(FINREM_CITIZEN_UI_ENABLED);
     }
 
-    public boolean isFinremWorkAllocationEnabled() {
-        return isFeatureEnabled(FINREM_WORK_ALLOCATION_ENABLED);
-    }
-
     public boolean isDeleteOldBpCoversheetEnabled() {
         return isFeatureEnabled(DELETE_OLD_BP_COVERSHEET_ENABLED);
     }
@@ -151,10 +140,6 @@ public class FeatureToggleService {
 
     public boolean isPaperEstimatedAssetsChecklistV3Enabled() {
         return isFeatureEnabled(PAPER_ESTIMATED_ASSETS_CHECKLIST_V3_ENABLED);
-    }
-
-    public boolean alwaysGenerateCUIAccessCodesEnabled() {
-        return isFeatureEnabled(ALWAYS_GENERATE_CUI_ACCESS_CODES_ENABLED);
     }
 
     /**

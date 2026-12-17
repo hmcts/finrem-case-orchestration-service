@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.TemporaryField;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseDocument;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.DynamicList;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.DynamicListElement;
@@ -28,6 +29,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.apache.commons.collections.CollectionUtils.isEmpty;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseDocumentType.isCitizenFormCDocumentType;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 @Data
@@ -40,14 +42,20 @@ public class ManageHearingsWrapper {
     // Working data representations
     private ManageHearingsAction manageHearingsActionSelection;
     private UUID workingHearingId;
+    @TemporaryField
     private WorkingHearing workingHearing;
+    @TemporaryField
     private WorkingVacatedHearing workingVacatedHearing;
     private UUID workingVacatedHearingId;
+    @TemporaryField
     private YesOrNo isRelistSelected;
     private YesOrNo wasRelistSelected;
     private YesOrNo isAddHearingChosen;
     private YesOrNo isFinalOrder;
+    @TemporaryField
     private YesOrNo shouldSendVacateOrAdjNotice;
+    private CaseDocument formCApplicantCitizen;
+    private CaseDocument formCRespondentCitizen;
 
     // Hearing data Repositories
     private List<ManageHearingsCollectionItem> hearings;
@@ -146,9 +154,11 @@ public class ManageHearingsWrapper {
         if (hearingId == null || hearingDocumentsCollection == null) {
             return Collections.emptyList();
         }
+
         return hearingDocumentsCollection.stream()
             .map(ManageHearingDocumentsCollectionItem::getValue)
             .filter(doc -> hearingId.equals(doc.getHearingId()))
+            .filter(doc -> !isCitizenFormCDocumentType(doc.getHearingCaseDocumentType()))
             .map(ManageHearingDocument::getHearingDocument)
             .toList();
     }
@@ -168,9 +178,11 @@ public class ManageHearingsWrapper {
         if (hearingId == null || hearingDocumentsCollection == null) {
             return Collections.emptyList();
         }
+
         return hearingDocumentsCollection.stream()
             .map(ManageHearingDocumentsCollectionItem::getValue)
             .filter(doc -> hearingId.equals(doc.getHearingId()))
+            .filter(doc -> !isCitizenFormCDocumentType(doc.getHearingCaseDocumentType()))
             .map(ManageHearingDocument::getHearingDocument)
             .toList();
     }

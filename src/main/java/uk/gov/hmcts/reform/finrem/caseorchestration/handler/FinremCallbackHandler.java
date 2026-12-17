@@ -24,6 +24,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralApp
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralEmailWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GenericInputFields;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ManageCaseDocumentsWrapper;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ManageHearingsWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.SendOrderWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.StopRepresentationWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.globalsearch.GlobalSearchService;
@@ -70,9 +71,7 @@ public abstract class FinremCallbackHandler implements CallbackHandler<FinremCas
         GenericAboutToStartOrSubmitCallbackResponse<FinremCaseData> response,
         FinremCaseData finremCaseData, String userAuthorisation) {
 
-        if (nonNull(globalSearchService)) {
-            globalSearchService.setGlobalSearchData(response.getData());
-        }
+        globalSearchService.setGlobalSearchData(response.getData());
 
         if (shouldClearTemporaryFieldsAfterHandle()) {
             return removeTemporaryFieldsAfterHandled(response);
@@ -276,7 +275,8 @@ public abstract class FinremCallbackHandler implements CallbackHandler<FinremCas
             GeneralApplicationWrapper.class,
             GeneralEmailWrapper.class,
             EstimatedAssetsChecklistWrapper.class,
-            ExpressCaseWrapper.class
+            ExpressCaseWrapper.class,
+            ManageHearingsWrapper.class
         );
     }
 }
