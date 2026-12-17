@@ -7,9 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.reform.ccd.client.model.CaseDetails;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.pba.payment.FeeRequest;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.pba.payment.PaymentRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.pba.payment.PaymentRequestWithSiteID;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.pba.payment.PaymentResponse;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.payments.client.PBAPaymentClient;
@@ -19,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CCDConfigConstant.CONSENTED_SOLICITOR_FIRM;
-import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CCDConfigConstant.CONTESTED_SOLICITOR_FIRM;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CCDConfigConstant.FEES;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CCDConfigConstant.FEE_AMOUNT;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CCDConfigConstant.FEE_CODE;
@@ -36,7 +33,6 @@ public class PBAPaymentService {
 
     private final PBAPaymentClient pbaPaymentClient;
     private final CaseDataService caseDataService;
-    private final FeatureToggleService featureToggleService;
 
     @Value("${payment.api.siteId}")
     private String siteId;
@@ -48,29 +44,12 @@ public class PBAPaymentService {
     private String contestedDescription;
 
     public PaymentResponse makePayment(String authToken, CaseDetails caseDetails) {
-
-        if (featureToggleService.isPBAUsingCaseTypeEnabled()) {
-            log.info("Inside makePayment for ccdCaseId : {}", caseDetails.getId());
-            PaymentRequest paymentRequest = buildPaymentRequestWithCaseType(caseDetails);
-            log.info("paymentRequest with case type: {}", paymentRequest);
-            PaymentResponse paymentResponse = pbaPaymentClient.makePaymentWithCaseType(authToken, paymentRequest);
-            log.info("paymentResponse with case type: {} ", paymentResponse);
-            return paymentResponse;
-        } else {
-            log.info("Inside makePayment for ccdCaseId : {}", caseDetails.getId());
-            PaymentRequestWithSiteID paymentRequest = buildPaymentRequest(caseDetails);
-            log.info("paymentRequest: {}", paymentRequest);
-            PaymentResponse paymentResponse = pbaPaymentClient.makePaymentWithSiteId(authToken, paymentRequest);
-            log.info("paymentResponse : {} ", paymentResponse);
-            return paymentResponse;
-        }
-    }
-
-    protected PaymentRequest buildPaymentRequestWithCaseType(CaseDetails caseDetails) {
-        FeeRequest feeRequest = buildFeeRequest(caseDetails.getData());
-        log.info("Fee request : {} ", feeRequest);
-
-        return buildPaymentRequestWithCaseTypeAndFee(caseDetails, feeRequest);
+        log.info("Inside makePayment for ccdCaseId : {}", caseDetails.getId());
+        PaymentRequestWithSiteID paymentRequest = buildPaymentRequest(caseDetails);
+        log.info("paymentRequest: {}", paymentRequest);
+        PaymentResponse paymentResponse = pbaPaymentClient.makePaymentWithSiteId(authToken, paymentRequest);
+        log.info("paymentResponse : {} ", paymentResponse);
+        return paymentResponse;
     }
 
     protected PaymentRequestWithSiteID buildPaymentRequest(CaseDetails caseDetails) {
@@ -94,36 +73,6 @@ public class PBAPaymentService {
             .code(feeValueAsJson.path(FEE_CODE).asText())
             .version(feeValueAsJson.path(FEE_VERSION).asText())
             .build();
-    }
-
-    private PaymentRequest buildPaymentRequestWithCaseTypeAndFee(CaseDetails caseDetails, FeeRequest fee) {
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode dataJsonNode = mapper.valueToTree(caseDetails.getData());
-        String ccdCaseId = String.valueOf(caseDetails.getId());
-
-        if (caseDataService.isConsentedApplication(caseDetails)) {
-            return PaymentRequest.builder()
-                .accountNumber(dataJsonNode.path(PBA_NUMBER).asText())
-                .customerReference(dataJsonNode.path(PBA_REFERENCE).asText())
-                .ccdCaseNumber(ccdCaseId)
-                .description(consentedDescription)
-                .organisationName(CONSENTED_SOLICITOR_FIRM)
-                .caseType(CaseType.CONSENTED.getCcdType())
-                .amount(fee.getCalculatedAmount())
-                .feesList(List.of(fee))
-                .build();
-        } else {
-            return PaymentRequest.builder()
-                .accountNumber(dataJsonNode.path(PBA_NUMBER).asText())
-                .customerReference(dataJsonNode.path(PBA_REFERENCE).asText())
-                .ccdCaseNumber(ccdCaseId)
-                .description(contestedDescription)
-                .organisationName(CONTESTED_SOLICITOR_FIRM)
-                .caseType(CaseType.CONTESTED.getCcdType())
-                .amount(fee.getCalculatedAmount())
-                .feesList(List.of(fee))
-                .build();
-        }
     }
 
     private PaymentRequestWithSiteID buildPaymentRequestWithFee(CaseDetails caseDetails, FeeRequest fee) {
