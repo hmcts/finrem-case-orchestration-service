@@ -25,6 +25,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.State;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.YesOrNo;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ContactDetailsWrapper;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GlobalSearchWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ListForHearingWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CcdService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.SystemUserService;
@@ -260,9 +261,9 @@ class GlobalSearchMigrationTaskTest {
 
         doAnswer(answerVoid((FinremCaseData caseData) -> {
             assertThat(caseData.getApplicantLastName()).isEqualTo("Smith");
-            caseData.setCaseManagementCategory(category);
-            caseData.setCaseNameHmctsInternal(caseName);
-            caseData.setCaseManagementLocation(location);
+            caseData.getGlobalSearchWrapper().setCaseManagementCategory(category);
+            caseData.getGlobalSearchWrapper().setCaseNameHmctsInternal(caseName);
+            caseData.getGlobalSearchWrapper().setCaseManagementLocation(location);
         })).when(globalSearchService).setGlobalSearchData(
             any(FinremCaseData.class));
         FinremCaseDetails finremCaseDetails = createFinremCaseDetails(FinremCaseData.builder()
@@ -272,9 +273,9 @@ class GlobalSearchMigrationTaskTest {
         globalSearchMigrationTask.executeTask(finremCaseDetails);
 
         FinremCaseData caseData = finremCaseDetails.getData();
-        assertThat(caseData.getCaseManagementCategory()).isEqualTo(category);
-        assertThat(caseData.getCaseNameHmctsInternal()).isEqualTo(caseName);
-        assertThat(caseData.getCaseManagementLocation()).isEqualTo(location);
+        assertThat(caseData.getGlobalSearchWrapper().getCaseManagementCategory()).isEqualTo(category);
+        assertThat(caseData.getGlobalSearchWrapper().getCaseNameHmctsInternal()).isEqualTo(caseName);
+        assertThat(caseData.getGlobalSearchWrapper().getCaseManagementLocation()).isEqualTo(location);
     }
 
     @Test
@@ -286,9 +287,9 @@ class GlobalSearchMigrationTaskTest {
         globalSearchMigrationTask.executeTask(finremCaseDetails);
 
         FinremCaseData caseData = finremCaseDetails.getData();
-        assertThat(caseData.getCaseManagementCategory()).isNull();
-        assertThat(caseData.getCaseNameHmctsInternal()).isNull();
-        assertThat(caseData.getCaseManagementLocation()).isNull();
+        assertThat(caseData.getGlobalSearchWrapper().getCaseManagementCategory()).isNull();
+        assertThat(caseData.getGlobalSearchWrapper().getCaseNameHmctsInternal()).isNull();
+        assertThat(caseData.getGlobalSearchWrapper().getCaseManagementLocation()).isNull();
         assertThat(caseData.getContactDetailsWrapper().getApplicantLname()).isEqualTo("Smith");
     }
 
@@ -301,17 +302,19 @@ class GlobalSearchMigrationTaskTest {
         CaseLocation location = CaseLocation.builder().region("1").baseLocation("698118").build();
 
         FinremCaseDetails finremCaseDetails = createFinremCaseDetails(FinremCaseData.builder()
-            .caseManagementCategory(category)
-            .caseNameHmctsInternal(caseName)
-            .caseManagementLocation(location)
+            .globalSearchWrapper(GlobalSearchWrapper.builder()
+                .caseManagementCategory(category)
+                .caseNameHmctsInternal(caseName)
+                .caseManagementLocation(location)
+                .build())
             .build());
 
         globalSearchMigrationTask.executeTask(finremCaseDetails);
 
         FinremCaseData caseData = finremCaseDetails.getData();
-        assertThat(caseData.getCaseManagementCategory()).isEqualTo(category);
-        assertThat(caseData.getCaseNameHmctsInternal()).isEqualTo(caseName);
-        assertThat(caseData.getCaseManagementLocation()).isEqualTo(location);
+        assertThat(caseData.getGlobalSearchWrapper().getCaseManagementCategory()).isEqualTo(category);
+        assertThat(caseData.getGlobalSearchWrapper().getCaseNameHmctsInternal()).isEqualTo(caseName);
+        assertThat(caseData.getGlobalSearchWrapper().getCaseManagementLocation()).isEqualTo(location);
     }
 
     private FinremCaseDetails createFinremCaseDetails(FinremCaseData caseData) {
