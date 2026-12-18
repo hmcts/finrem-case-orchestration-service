@@ -25,8 +25,7 @@ public class AssignToJudgeSubmittedHandler extends FinremCallbackHandler {
             EventType.REFER_TO_JUDGE_FROM_CONSENT_ORDER_MADE,
             EventType.REFER_TO_JUDGE_FROM_AWAITING_RESPONSE,
             EventType.REFER_TO_JUDGE_FROM_RESPOND_TO_ORDER,
-            EventType.REFER_TO_JUDGE_FROM_CLOSE,
-            EventType.REASSIGN_JUDGE);
+            EventType.REFER_TO_JUDGE_FROM_CLOSE);
 
     private final FinremAssignToJudgeCorresponder assignToJudgeCorresponder;
 

@@ -29,6 +29,7 @@ public class NotificationAudit {
     private NotificationType type;
     private String emailId;
     private String emailTemplate;
+    private String notificationIdentifier;
     private String letterId;
     private List<Element<String>> attachedPostalDocs;
     private String notificationTrackerId;

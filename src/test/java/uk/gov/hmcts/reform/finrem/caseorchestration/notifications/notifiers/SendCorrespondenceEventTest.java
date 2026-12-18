@@ -349,8 +349,9 @@ class SendCorrespondenceEventTest {
 
         NotificationAudit audit = event.getAudits().getFirst();
 
-        assertCommonAuditFields(audit, notificationParty, NotificationType.EMAIL, YesOrNo.NO, eventId);
+        assertCommonAuditFields(audit, notificationParty, NotificationType.EMAIL, YesOrNo.NO, eventId, emailTemplate.name());
         assertThat(audit.getEmailTemplate()).isEqualTo(emailTemplate.name());
+        assertThat(audit.getNotificationIdentifier()).isEqualTo(emailTemplate.name());
     }
 
     @ParameterizedTest
@@ -368,8 +369,9 @@ class SendCorrespondenceEventTest {
 
         NotificationAudit audit = event.getAudits().getFirst();
 
-        assertCommonAuditFields(audit, notificationParty, NotificationType.EMAIL, YesOrNo.YES, eventId);
+        assertCommonAuditFields(audit, notificationParty, NotificationType.EMAIL, YesOrNo.YES, eventId, emailTemplate.name());
         assertThat(audit.getEmailTemplate()).isEqualTo(emailTemplate.name());
+        assertThat(audit.getNotificationIdentifier()).isEqualTo(emailTemplate.name());
     }
 
     @ParameterizedTest
@@ -378,13 +380,14 @@ class SendCorrespondenceEventTest {
         String eventId = EventType.MANAGE_HEARINGS.getCcdType();
         SendCorrespondenceEvent event = SendCorrespondenceEvent.builder().build();
         event.setEventId(eventId);
+        event.setNotificationIdentifier("ID");
         event.recordPostalNotificationToSendAudit(notificationParty);
 
         assertThat(event.getAudits()).hasSize(1);
 
         NotificationAudit audit = event.getAudits().getFirst();
 
-        assertCommonAuditFields(audit, notificationParty, NotificationType.POSTAL, YesOrNo.NO, eventId);
+        assertCommonAuditFields(audit, notificationParty, NotificationType.POSTAL, YesOrNo.NO, eventId, "ID");
     }
 
     @ParameterizedTest
@@ -409,10 +412,20 @@ class SendCorrespondenceEventTest {
                                          NotificationType type,
                                          YesOrNo wasSent,
                                          String eventId) {
+        assertCommonAuditFields(audit, notificationParty, type, wasSent, eventId, null);
+    }
+
+    private void assertCommonAuditFields(NotificationAudit audit,
+                                         NotificationParty notificationParty,
+                                         NotificationType type,
+                                         YesOrNo wasSent,
+                                         String eventId,
+                                         String notificationIdentifier) {
         assertThat(audit.getCreatedAt()).isNotNull();
         assertThat(audit.getWasSent()).isEqualTo(wasSent);
         assertThat(audit.getEventId()).isEqualTo(eventId);
         assertThat(audit.getParty()).isEqualTo(notificationParty.name());
         assertThat(audit.getType()).isEqualTo(type);
+        assertThat(audit.getNotificationIdentifier()).isEqualTo(notificationIdentifier);
     }
 }
