@@ -2,6 +2,7 @@ package uk.gov.hmcts.reform.finrem.caseorchestration.mapper.notificationrequest;
 
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.reform.finrem.caseorchestration.config.CourtDetailsConfiguration;
@@ -30,6 +31,9 @@ public class NotificationRequestBuilder {
 
     private final CourtDetailsConfiguration courtDetailsConfiguration;
     private final ConsentedApplicationHelper consentedApplicationHelper;
+
+    @Value("${uk.gov.notify.email.consented-reply-to-id}")
+    private String consentedEmailReplyToId;
 
     private String caseReferenceNumber;
     private String solicitorReferenceNumber;
@@ -135,6 +139,7 @@ public class NotificationRequestBuilder {
 
     private void setConsentedDefaults(FinremCaseData caseData) {
         respondentName = caseData.getFullRespondentNameConsented();
+        emailReplyToId = consentedEmailReplyToId;
 
         if (consentedApplicationHelper.isVariationOrder(caseData)) {
             caseOrderType = "variation";
