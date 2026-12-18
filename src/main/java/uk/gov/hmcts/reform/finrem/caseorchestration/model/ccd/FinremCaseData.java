@@ -38,6 +38,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralEma
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralLetterWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralOrderWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GenericInputFields;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GlobalSearchWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.InterimWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.IntervenerFour;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.IntervenerOne;
@@ -475,12 +476,9 @@ public class FinremCaseData implements HasCaseDocument {
     @Getter(AccessLevel.NONE)
     private EstimatedAssetsChecklistWrapper estimatedAssetsChecklistWrapper;
 
-    @JsonProperty("caseNameHmctsInternal")
-    private String caseNameHmctsInternal;
-    @JsonProperty("caseManagementCategory")
-    private DynamicList caseManagementCategory;
-    @JsonProperty("caseManagementLocation")
-    private CaseLocation caseManagementLocation;
+    @JsonUnwrapped
+    @Getter(AccessLevel.NONE)
+    private GlobalSearchWrapper globalSearchWrapper;
 
     @JsonIgnore
     public CaseDataMetricsWrapper getCaseDataMetricsWrapper() {
@@ -1241,5 +1239,13 @@ public class FinremCaseData implements HasCaseDocument {
             this.bin = Bin.builder().build();
         }
         return bin;
+    }
+
+    @JsonIgnore
+    public GlobalSearchWrapper getGlobalSearchWrapper() {
+        if (globalSearchWrapper == null) {
+            this.globalSearchWrapper = new GlobalSearchWrapper();
+        }
+        return globalSearchWrapper;
     }
 }
