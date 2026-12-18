@@ -157,16 +157,22 @@ public class ConsentOrderApprovedDocumentService {
                                                         LocalDate approvalDate,
                                                         CaseType caseType) {
         CaseDocument document = pensionDocument.getTypedCaseDocument().getPensionDocument();
-        CaseDocument stampedDocument = genericDocumentService.stampDocument(document, authToken, stampType, caseType);
+        CaseDocument finalDocument = null;
         try {
-            stampedDocument = pensionAnnexDateStampService.appendApprovedDateToDocument(stampedDocument,
-                authToken, approvalDate, caseType);
+            // Try date append first (can fail for flattened PDFs)
+            CaseDocument dateStampedDocument = pensionAnnexDateStampService.appendApprovedDateToDocument(
+                document, authToken, approvalDate, caseType);
+            finalDocument = genericDocumentService.stampDocument(dateStampedDocument, authToken, stampType, caseType);
         } catch (Exception ex) {
-            log.info("Failed to add date stamp to Pension Sharing Annex document. Case type: {} Exception: {}", caseType,
-                ex.getMessage());
+            log.info("Failed to add date stamp to Pension Sharing Annex document. Case type: {} Exception: {}",
+                caseType, ex.getMessage());
+        } finally {
+            if (finalDocument == null) {
+                finalDocument = genericDocumentService.stampDocument(document, authToken, stampType, caseType);
+            }
         }
         PensionTypeCollection stampedPensionData = documentHelper.deepCopy(pensionDocument, PensionTypeCollection.class);
-        stampedPensionData.getTypedCaseDocument().setPensionDocument(stampedDocument);
+        stampedPensionData.getTypedCaseDocument().setPensionDocument(finalDocument);
         return stampedPensionData;
     }
 

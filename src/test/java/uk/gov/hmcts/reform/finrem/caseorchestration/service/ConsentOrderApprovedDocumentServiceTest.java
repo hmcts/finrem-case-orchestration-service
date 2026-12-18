@@ -9,6 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -31,6 +32,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ConsentOrd
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.DefaultCourtListWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.document.BulkPrintDocument;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.documentcatergory.ApprovedConsentOrderDocumentCategoriser;
+import uk.gov.hmcts.reform.finrem.caseorchestration.util.TestLogger;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -51,6 +53,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -890,6 +893,82 @@ class ConsentOrderApprovedDocumentServiceTest {
                 () -> assertThat(letterData).containsEntry("orderType", "consent")
             );
         }
+    }
+
+    @Test
+    void shouldStampPensionDocumentAfterDateAppendWhenAppendDateSucceeds() throws Exception {
+        LocalDate approvalDate = LocalDate.of(2026, 12, 17);
+
+        CaseDocument originalDocument = CaseDocument.builder().documentFilename("original.pdf").build();
+        CaseDocument dateAppendedDocument = CaseDocument.builder().documentFilename("date-appended.pdf").build();
+        CaseDocument stampedDocument = CaseDocument.builder().documentFilename("stamped.pdf").build();
+
+        PensionTypeCollection pensionTypeCollection = PensionTypeCollection.builder()
+            .typedCaseDocument(PensionType.builder().pensionDocument(originalDocument).build())
+            .build();
+
+        PensionTypeCollection deepCopy = PensionTypeCollection.builder()
+            .typedCaseDocument(PensionType.builder().build())
+            .build();
+
+        when(documentHelper.deepCopy(pensionTypeCollection, PensionTypeCollection.class)).thenReturn(deepCopy);
+        when(pensionAnnexDateStampService.appendApprovedDateToDocument(
+            originalDocument, AUTH_TOKEN, approvalDate, CaseType.CONTESTED))
+            .thenReturn(dateAppendedDocument);
+        when(genericDocumentService.stampDocument(
+            dateAppendedDocument, AUTH_TOKEN, StampType.FAMILY_COURT_STAMP, CaseType.CONTESTED))
+            .thenReturn(stampedDocument);
+
+        List<PensionTypeCollection> result = consentOrderApprovedDocumentService.stampPensionDocuments(
+            List.of(pensionTypeCollection), AUTH_TOKEN, StampType.FAMILY_COURT_STAMP, approvalDate, CaseType.CONTESTED);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.getFirst().getTypedCaseDocument().getPensionDocument()).isEqualTo(stampedDocument);
+
+        InOrder inOrder = inOrder(pensionAnnexDateStampService, genericDocumentService);
+        inOrder.verify(pensionAnnexDateStampService).appendApprovedDateToDocument(
+            originalDocument, AUTH_TOKEN, approvalDate, CaseType.CONTESTED);
+        inOrder.verify(genericDocumentService).stampDocument(
+            dateAppendedDocument, AUTH_TOKEN, StampType.FAMILY_COURT_STAMP, CaseType.CONTESTED);
+    }
+
+    @Test
+    void shouldStillStampOriginalPensionDocumentWhenAppendDateFails() throws Exception {
+        LocalDate approvalDate = LocalDate.of(2026, 12, 17);
+
+        CaseDocument originalDocument = CaseDocument.builder().documentFilename("original.pdf").build();
+        CaseDocument stampedDocument = CaseDocument.builder().documentFilename("stamped.pdf").build();
+
+        PensionTypeCollection pensionTypeCollection = PensionTypeCollection.builder()
+            .typedCaseDocument(PensionType.builder().pensionDocument(originalDocument).build())
+            .build();
+
+        PensionTypeCollection deepCopy = PensionTypeCollection.builder()
+            .typedCaseDocument(PensionType.builder().build())
+            .build();
+
+        when(documentHelper.deepCopy(pensionTypeCollection, PensionTypeCollection.class)).thenReturn(deepCopy);
+        when(pensionAnnexDateStampService.appendApprovedDateToDocument(originalDocument, AUTH_TOKEN, approvalDate, CaseType.CONTESTED))
+            .thenThrow(new RuntimeException("Pension Order document PDF is flattened / not editable."));
+        when(genericDocumentService.stampDocument(originalDocument, AUTH_TOKEN, StampType.FAMILY_COURT_STAMP, CaseType.CONTESTED))
+            .thenReturn(stampedDocument);
+
+        try (TestLogger testLogger = new TestLogger(ConsentOrderApprovedDocumentService.class)) {
+            List<PensionTypeCollection> result = consentOrderApprovedDocumentService.stampPensionDocuments(
+                List.of(pensionTypeCollection), AUTH_TOKEN, StampType.FAMILY_COURT_STAMP, approvalDate, CaseType.CONTESTED);
+
+            assertThat(result).hasSize(1);
+            assertThat(result.getFirst().getTypedCaseDocument().getPensionDocument()).isEqualTo(stampedDocument);
+
+            assertThat(testLogger.getInfos()).contains(
+                "Failed to add date stamp to Pension Sharing Annex document. Case type: CONTESTED Exception: "
+                    + "Pension Order document PDF is flattened / not editable.");
+        }
+
+        verify(pensionAnnexDateStampService).appendApprovedDateToDocument(
+            originalDocument, AUTH_TOKEN, approvalDate, CaseType.CONTESTED);
+        verify(genericDocumentService).stampDocument(
+            originalDocument, AUTH_TOKEN, StampType.FAMILY_COURT_STAMP, CaseType.CONTESTED);
     }
 
     private void stubStampType(FinremCaseData finremCaseData) {
