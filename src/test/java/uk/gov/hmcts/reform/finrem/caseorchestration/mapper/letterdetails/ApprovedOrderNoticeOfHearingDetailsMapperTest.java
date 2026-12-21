@@ -59,7 +59,7 @@ public class ApprovedOrderNoticeOfHearingDetailsMapperTest extends AbstractLette
             .applicantName("Poor Guy")
             .respondentName("test Korivi")
             .courtPhone("0300 123 5577")
-            .courtEmail("hastingsfamily@justice.gov.uk")
+            .courtEmail("FRCKSS@justice.gov.uk")
             .courtAddress("The Law Courts, Bohemia Road, Hastings, TN34 1QX")
             .courtName("Hastings County Court And Family Court Hearing Centre")
             .hearingDate("")

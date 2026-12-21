@@ -160,20 +160,6 @@ class CaseHearingFunctionsTest {
     }
 
     @Test
-    void shouldPopulateReedleyCourtDetailsFinrem() {
-        Map<String, Object> caseData = Map.of(
-            REGION, NORTHWEST,
-            NORTHWEST_FRC_LIST, LANCASHIRE,
-            LANCASHIRE_COURTLIST, REEDLEY);
-        Map<String, Object> stringObjectMap = CaseHearingFunctions.buildFrcCourtDetails(caseData);
-        assertEquals("Reedley Family Hearing Centre", stringObjectMap.get(COURT_DETAILS_NAME_KEY));
-        assertEquals("The Court House, Colne Road (Junction with Swaledale Avenue), Reedley, Burnley, BB10 2LJ",
-            stringObjectMap.get(COURT_DETAILS_ADDRESS_KEY));
-        assertEquals("0300 123 5577", stringObjectMap.get(COURT_DETAILS_PHONE_KEY));
-        assertEquals("LancashireandCumbriaFRC@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_EMAIL_KEY));
-    }
-
-    @Test
     void shouldPopulateLeylandCourtDetails() {
         Map<String, Object> caseData = Map.of(
             REGION, NORTHWEST,
@@ -243,7 +229,7 @@ class CaseHearingFunctionsTest {
         assertEquals("Reading County Court and Family Court", stringObjectMap.get(COURT_DETAILS_NAME_KEY));
         assertEquals("Hearing Centre, 160-163 Friar Street, Reading, RG1 1HE", stringObjectMap.get(COURT_DETAILS_ADDRESS_KEY));
         assertEquals("0300 123 5577", stringObjectMap.get(COURT_DETAILS_PHONE_KEY));
-        assertEquals("family.reading.countycourt@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_EMAIL_KEY));
+        assertEquals("FRCThamesValley@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_EMAIL_KEY));
         assertEquals("FRCThamesValley@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_CENTRAL_FRC_EMAIL_KEY));
     }
 
@@ -260,9 +246,8 @@ class CaseHearingFunctionsTest {
         assertEquals("Reading County Court and Family Court", stringObjectMap.get(COURT_DETAILS_NAME_KEY));
         assertEquals("Hearing Centre, 160-163 Friar Street, Reading, RG1 1HE", stringObjectMap.get(COURT_DETAILS_ADDRESS_KEY));
         assertEquals("0300 123 5577", stringObjectMap.get(COURT_DETAILS_PHONE_KEY));
-        assertEquals("family.reading.countycourt@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_EMAIL_KEY));
+        assertEquals("FRCThamesValley@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_EMAIL_KEY));
         assertEquals("0300 123 5577", stringObjectMap.get(COURT_DETAILS_PHONE_KEY));
-        assertEquals("family.reading.countycourt@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_EMAIL_KEY));
         assertEquals("FRCThamesValley@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_CENTRAL_FRC_EMAIL_KEY));
     }
 
@@ -276,7 +261,7 @@ class CaseHearingFunctionsTest {
         assertEquals("Dartford County Court And Family Court", stringObjectMap.get(COURT_DETAILS_NAME_KEY));
         assertEquals("Home Gardens, Dartford, DA1 1DX", stringObjectMap.get(COURT_DETAILS_ADDRESS_KEY));
         assertEquals("0300 123 5577", stringObjectMap.get(COURT_DETAILS_PHONE_KEY));
-        assertEquals("family.dartford.countycourt@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_EMAIL_KEY));
+        assertEquals("FRCKSS@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_EMAIL_KEY));
         assertEquals("HMCTS Financial Remedy, PO Box 12746, HARLOW, CM20 9QZ", stringObjectMap.get(COURT_DETAILS_CENTRAL_FRC_ADDRESS_KEY));
         assertEquals("FRCKSS@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_CENTRAL_FRC_EMAIL_KEY));
     }
@@ -294,7 +279,7 @@ class CaseHearingFunctionsTest {
         assertEquals("Dartford County Court And Family Court", stringObjectMap.get(COURT_DETAILS_NAME_KEY));
         assertEquals("Home Gardens, Dartford, DA1 1DX", stringObjectMap.get(COURT_DETAILS_ADDRESS_KEY));
         assertEquals("0300 123 5577", stringObjectMap.get(COURT_DETAILS_PHONE_KEY));
-        assertEquals("family.dartford.countycourt@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_EMAIL_KEY));
+        assertEquals("FRCKSS@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_EMAIL_KEY));
         assertEquals("HMCTS Financial Remedy, PO Box 12746, HARLOW, CM20 9QZ", stringObjectMap.get(COURT_DETAILS_CENTRAL_FRC_ADDRESS_KEY));
         assertEquals("FRCKSS@justice.gov.uk", stringObjectMap.get(COURT_DETAILS_CENTRAL_FRC_EMAIL_KEY));
     }
