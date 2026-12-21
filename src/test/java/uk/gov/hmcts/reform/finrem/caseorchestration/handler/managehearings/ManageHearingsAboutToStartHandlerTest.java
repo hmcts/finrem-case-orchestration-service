@@ -33,7 +33,7 @@ import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.test.Assertions.assertCanHandle;
 
 @ExtendWith(MockitoExtension.class)
-class HearingsAboutToStartHandlerTest {
+class ManageHearingsAboutToStartHandlerTest {
 
     @Mock
     private PartyService partyService;
@@ -116,6 +116,18 @@ class HearingsAboutToStartHandlerTest {
 
         verify(hearingService).generateSelectableHearingsAsDynamicList(
             callbackRequest.getCaseDetails(), TestConstants.AUTH_TOKEN);
+    }
+
+    @Test
+    void givenAnyRequest_whenHandled_shouldContainNewHearingTypes() {
+        FinremCallbackRequest callbackRequest = buildCallbackRequest(ManageHearingsAction.ADD_HEARING);
+
+        var response = handler.handle(callbackRequest, TestConstants.AUTH_TOKEN);
+
+        assertThat(response.getData().getManageHearingsWrapper().getWorkingHearing()
+            .getHearingTypeDynamicList().getListItems())
+            .extracting(DynamicListElement::getLabel)
+            .contains("Judgement", "Non-Compliance", "Preliminary Issues", "On Papers");
     }
 
     private FinremCallbackRequest buildCallbackRequest(ManageHearingsAction manageHearingsAction) {
