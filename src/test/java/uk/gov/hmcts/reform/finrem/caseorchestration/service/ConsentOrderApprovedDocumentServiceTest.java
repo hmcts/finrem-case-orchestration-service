@@ -539,7 +539,7 @@ class ConsentOrderApprovedDocumentServiceTest {
             CaseDocument stampedWithDate = caseDocument("stamped-" + pensionDocument.getDocumentFilename());
 
             when(pensionAnnexDateStampService.appendApprovedDateToDocument(
-                stamped,
+                pensionDocument,
                 AUTH_TOKEN,
                 consentDateOfOrder,
                 caseType
