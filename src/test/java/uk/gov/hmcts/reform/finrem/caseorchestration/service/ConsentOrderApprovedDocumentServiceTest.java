@@ -51,7 +51,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -246,23 +245,25 @@ class ConsentOrderApprovedDocumentServiceTest {
         void shouldPensionDocumentAndIgnoreNullDocument() throws Exception {
             PensionTypeCollection toBeStamped = pensionDocumentData();
             PensionTypeCollection stamped = pensionDocumentData();
+            CaseDocument originalDocument = toBeStamped.getTypedCaseDocument().getPensionDocument();
+            CaseDocument dateAppendedDocument = caseDocument("date-appended.pdf");
+
             when(documentHelper.deepCopy(toBeStamped, PensionTypeCollection.class)).thenReturn(stamped);
 
             PensionTypeCollection pensionCollectionDataWithNullDocument = pensionDocumentData();
             pensionCollectionDataWithNullDocument.getTypedCaseDocument().setPensionDocument(null);
 
             LocalDate approvalDate = mock(LocalDate.class);
-            when(genericDocumentService.stampDocument(toBeStamped.getTypedCaseDocument().getPensionDocument(), AUTH_TOKEN,
-                stampType, caseType)).thenReturn(stampedCaseDocument);
 
-            doReturn(stampedCaseDocument)
-                .when(pensionAnnexDateStampService)
-                .appendApprovedDateToDocument(
-                    stampedCaseDocument,
-                    AUTH_TOKEN,
-                    approvalDate,
-                    caseType
-                );
+            when(pensionAnnexDateStampService.appendApprovedDateToDocument(
+                originalDocument,
+                AUTH_TOKEN,
+                approvalDate,
+                caseType
+            )).thenReturn(dateAppendedDocument);
+
+            when(genericDocumentService.stampDocument(dateAppendedDocument, AUTH_TOKEN,
+                stampType, caseType)).thenReturn(stampedCaseDocument);
 
             List<PensionTypeCollection> stampPensionDocuments = consentOrderApprovedDocumentService
                 .stampPensionDocuments(List.of(toBeStamped, pensionCollectionDataWithNullDocument), AUTH_TOKEN,
@@ -270,10 +271,12 @@ class ConsentOrderApprovedDocumentServiceTest {
 
             assertAll(
                 () -> assertThat(stampPensionDocuments).hasSize(1),
-                () -> verify(genericDocumentService).stampDocument(toBeStamped.getTypedCaseDocument().getPensionDocument(),
-                    AUTH_TOKEN, stampType, caseType),
-                () -> verify(pensionAnnexDateStampService).appendApprovedDateToDocument(stampedCaseDocument,
+                () -> assertThat(stampPensionDocuments.getFirst().getTypedCaseDocument().getPensionDocument())
+                    .isEqualTo(stampedCaseDocument),
+                () -> verify(pensionAnnexDateStampService).appendApprovedDateToDocument(originalDocument,
                     AUTH_TOKEN, approvalDate, caseType),
+                () -> verify(genericDocumentService).stampDocument(dateAppendedDocument,
+                    AUTH_TOKEN, stampType, caseType),
                 () -> verify(documentHelper).deepCopy(toBeStamped, PensionTypeCollection.class),
                 () -> verifyNoMoreInteractions(genericDocumentService, pensionAnnexDateStampService, documentHelper)
             );
@@ -451,9 +454,12 @@ class ConsentOrderApprovedDocumentServiceTest {
             stubStampType(finremCaseDetails.getData());
 
             // when (set up flows)
-            when(genericDocumentService.stampDocument(nullable(CaseDocument.class),
-                eq(AUTH_TOKEN), eq(stampType), eq(caseType)))
-                .thenReturn(caseDocument("unexpectedDocument"));
+            when(genericDocumentService.convertDocumentIfNotPdfAlready(any(), anyString(), any()))
+                .thenReturn(pdfDocument);
+            when(genericDocumentService.stampDocument(eq(pdfDocument), anyString(), any(), any()))
+                .thenReturn(stampedCaseDocument);
+            when(genericDocumentService.annexStampDocument(any(), anyString(), any(), any()))
+                .thenReturn(stampedAndAnnexedDoc);
             TestFlowResult result1 = setupPensionFlow(ptc1, pensionDocument1, consentDateOfOrder);
             TestFlowResult result2 = setupPensionFlow(ptc2, pensionDocument2, consentDateOfOrder);
 
@@ -473,11 +479,11 @@ class ConsentOrderApprovedDocumentServiceTest {
                         .isEqualTo(List.of(result1.ptcCopy(), result2.ptcCopy()))),
 
                 () -> verify(pensionAnnexDateStampService)
-                    .appendApprovedDateToDocument(result1.stamped(), AUTH_TOKEN,
+                    .appendApprovedDateToDocument(pensionDocument1, AUTH_TOKEN,
                         consentDateOfOrder, caseType),
 
                 () -> verify(pensionAnnexDateStampService)
-                    .appendApprovedDateToDocument(result2.stamped(), AUTH_TOKEN,
+                    .appendApprovedDateToDocument(pensionDocument2, AUTH_TOKEN,
                         consentDateOfOrder, caseType)
             );
         }
@@ -496,9 +502,12 @@ class ConsentOrderApprovedDocumentServiceTest {
             stubStampType(finremCaseDetails.getData());
 
             // when (set up flows)
-            when(genericDocumentService.stampDocument(nullable(CaseDocument.class),
-                eq(AUTH_TOKEN), eq(stampType), eq(caseType)))
-                .thenReturn(caseDocument("unexpectedDocument"));
+            when(genericDocumentService.convertDocumentIfNotPdfAlready(any(), anyString(), any()))
+                .thenReturn(pdfDocument);
+            when(genericDocumentService.stampDocument(eq(pdfDocument), anyString(), any(), any()))
+                .thenReturn(stampedCaseDocument);
+            when(genericDocumentService.annexStampDocument(any(), anyString(), any(), any()))
+                .thenReturn(stampedAndAnnexedDoc);
             TestFlowResult result1 = setupPensionFlow(ptc1, pensionDocument1, consentDateOfOrder);
 
             // execute
@@ -516,7 +525,7 @@ class ConsentOrderApprovedDocumentServiceTest {
                     .hasSize(2),
 
                 () -> verify(pensionAnnexDateStampService)
-                    .appendApprovedDateToDocument(result1.stamped(), AUTH_TOKEN,
+                    .appendApprovedDateToDocument(pensionDocument1, AUTH_TOKEN,
                         consentDateOfOrder, caseType)
             );
         }
@@ -527,15 +536,6 @@ class ConsentOrderApprovedDocumentServiceTest {
             LocalDate consentDateOfOrder
         ) throws Exception {
 
-            CaseDocument stamped = mock(CaseDocument.class);
-
-            when(genericDocumentService.stampDocument(
-                pensionDocument,
-                AUTH_TOKEN,
-                stampType,
-                caseType
-            )).thenReturn(stamped);
-
             CaseDocument stampedWithDate = caseDocument("stamped-" + pensionDocument.getDocumentFilename());
 
             when(pensionAnnexDateStampService.appendApprovedDateToDocument(
@@ -544,6 +544,15 @@ class ConsentOrderApprovedDocumentServiceTest {
                 consentDateOfOrder,
                 caseType
             )).thenReturn(stampedWithDate);
+
+            CaseDocument stamped = mock(CaseDocument.class);
+
+            when(genericDocumentService.stampDocument(
+                stampedWithDate,
+                AUTH_TOKEN,
+                stampType,
+                caseType
+            )).thenReturn(stamped);
 
             PensionTypeCollection ptcCopy =
                 PensionTypeCollection.builder()
