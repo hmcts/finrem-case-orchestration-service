@@ -1,6 +1,8 @@
 package uk.gov.hmcts.reform.finrem.functional;
 
 import io.restassured.RestAssured;
+import io.restassured.config.HttpClientConfig;
+import io.restassured.config.RestAssuredConfig;
 import net.serenitybdd.junit.spring.integration.SpringIntegrationMethodRule;
 import org.junit.Rule;
 import org.junit.runner.RunWith;
@@ -36,6 +38,9 @@ public abstract class IntegrationTestBase {
                                          String caseOrchestrationUrl) {
         this.caseOrchestrationUrl = caseOrchestrationUrl;
         RestAssured.baseURI = caseOrchestrationUrl;
+        RestAssured.config = RestAssuredConfig.config()
+            .httpClient(HttpClientConfig.httpClientConfig()
+                .setParam("http.protocol.handle-compression", false));
     }
 
     @Autowired
