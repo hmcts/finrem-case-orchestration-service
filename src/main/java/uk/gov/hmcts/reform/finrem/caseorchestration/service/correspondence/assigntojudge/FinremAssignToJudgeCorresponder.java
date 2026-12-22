@@ -21,7 +21,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.service.NotificationService;
  * {@link IssueApplicationConsentCorresponder} by overriding {@code shouldSendRespondentLetter}
  * to avoid sending letters to respondents who reside outside the UK.
  * </p>
- *'
+ *
  * <p>
  * This is part of a broader effort to ensure international parties are not sent physical documents
  * where inappropriate or unnecessary.

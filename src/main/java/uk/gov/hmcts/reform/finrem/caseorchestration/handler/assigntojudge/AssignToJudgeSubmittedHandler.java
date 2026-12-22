@@ -83,8 +83,8 @@ public class AssignToJudgeSubmittedHandler extends FinremSubmittedCallbackHandle
         return "Assign To Judge with Errors";
     }
 
-    private List<String> sendAssignToJudgeCorrespondences(EventType eventType,
-                                                           FinremCaseDetails caseDetails, String userAuthorisation) {
+    private List<String> sendAssignToJudgeCorrespondences(EventType eventType, FinremCaseDetails caseDetails,
+                                                          String userAuthorisation) {
         List<SendCorrespondenceEvent> events = assignToJudgeCorresponder
             .buildSendCorrespondenceEvents(eventType, caseDetails, userAuthorisation);
 
