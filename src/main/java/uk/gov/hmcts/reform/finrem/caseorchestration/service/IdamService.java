@@ -82,4 +82,3 @@ public class IdamService {
             buildAuthRequest.apply(authorisationToken), Map.class));
     }
 }
-

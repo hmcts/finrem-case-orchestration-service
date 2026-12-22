@@ -691,7 +691,6 @@ class FinremNotificationRequestMapperTest {
         NotificationRequestBuilder builder = spy(new NotificationRequestBuilder(courtDetailsConfiguration, consentedApplicationHelper));
         when(builderFactory.newInstance()).thenReturn(builder);
 
-
         FinremCaseData caseData = spy(FinremCaseData.builder().build());
         ContactDetailsWrapper contactDetailsWrapper = mock(ContactDetailsWrapper.class);
         when(caseData.getContactDetailsWrapper()).thenReturn(contactDetailsWrapper);

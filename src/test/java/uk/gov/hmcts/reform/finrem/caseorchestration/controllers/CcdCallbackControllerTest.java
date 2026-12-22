@@ -56,7 +56,6 @@ public class CcdCallbackControllerTest extends BaseControllerTest {
     @Test
     public void givenCcdCallback_WhenAboutToSubmit_ThenCallDispatcher() throws Exception {
 
-
         ResultActions result = mvc.perform(post(COS_ABOUT_TO_SUBMIT_ENDPOINT)
             .content(requestContent.toString())
             .header(AUTHORIZATION_HEADER, AUTH_TOKEN)
