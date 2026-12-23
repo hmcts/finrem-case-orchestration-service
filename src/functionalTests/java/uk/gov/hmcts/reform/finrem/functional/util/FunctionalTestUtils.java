@@ -72,16 +72,14 @@ public class FunctionalTestUtils {
         return Headers.headers(
             new Header(SERVICE_AUTHORISATION_HEADER, tokenGenerator.generate()),
             new Header("user-roles", "caseworker-divorce"),
-            new Header("user-id", userId),
-            new Header("Accept-Encoding", "identity"));
+            new Header("user-id", userId));
     }
 
     public Headers getHeaders() {
         return Headers.headers(
             new Header(AUTHORIZATION_HEADER, "Bearer "
                 + idamUtils.generateUserTokenWithNoRoles(idamUserName, idamUserPassword)),
-            new Header("Content-Type", ContentType.JSON.toString()),
-            new Header("Accept-Encoding", "identity"));
+            new Header("Content-Type", ContentType.JSON.toString()));
     }
 
     public String getS2SToken(String callerMicroservice) {
@@ -91,8 +89,7 @@ public class FunctionalTestUtils {
     public Headers getHeader() {
         return Headers.headers(
             new Header(AUTHORIZATION_HEADER, "Bearer "
-                + idamUtils.generateUserTokenWithNoRoles(idamUserName, idamUserPassword)),
-            new Header("Accept-Encoding", "identity"));
+                + idamUtils.generateUserTokenWithNoRoles(idamUserName, idamUserPassword)));
     }
 
     public String downloadPdfAndParseToString(String documentUrl) {
