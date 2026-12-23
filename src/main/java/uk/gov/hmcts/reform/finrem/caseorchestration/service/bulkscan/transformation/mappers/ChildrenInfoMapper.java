@@ -27,6 +27,7 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.service.bulkscan.tran
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ChildrenInfoMapper {
 
+    // XBP currently always include child info for 2 children, with/without empty values
     private static final int MAX_CHILDREN = 2;
 
     public static void applyMappings(List<OcrDataField> ocrDataFields, Map<String, Object> modifiedMap) {
