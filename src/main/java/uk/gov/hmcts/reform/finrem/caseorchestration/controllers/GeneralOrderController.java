@@ -29,6 +29,7 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.OrchestrationConstant
 @RequestMapping(value = "/case-orchestration")
 @RequiredArgsConstructor
 @Slf4j
+@Deprecated
 public class GeneralOrderController extends BaseController {
 
     private final GeneralOrderService service;
