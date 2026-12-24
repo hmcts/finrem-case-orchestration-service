@@ -1,4 +1,4 @@
-package uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder;
+package uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.consented;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

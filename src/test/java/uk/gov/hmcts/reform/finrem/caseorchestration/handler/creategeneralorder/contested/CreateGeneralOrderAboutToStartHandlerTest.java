@@ -1,4 +1,4 @@
-package uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder;
+package uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.contested;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,9 +41,9 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CO
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CONTESTED;
 
 @ExtendWith(MockitoExtension.class)
-class CreateGeneralOrderContestedAboutToStartHandlerTest {
+class CreateGeneralOrderAboutToStartHandlerTest {
     @InjectMocks
-    private CreateGeneralOrderContestedAboutToStartHandler handler;
+    private CreateGeneralOrderAboutToStartHandler handler;
 
     @Mock
     private FinremCaseDetailsMapper mapper;

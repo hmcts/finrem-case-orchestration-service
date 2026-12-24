@@ -1,9 +1,10 @@
-package uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder;
+package uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.consented;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.controllers.GenericAboutToStartOrSubmitCallbackResponse;
+import uk.gov.hmcts.reform.finrem.caseorchestration.handler.CallbackHandlerLogger;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackHandler;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
@@ -35,15 +36,12 @@ public class CreateGeneralOrderConsentedSubmittedHandler extends FinremCallbackH
 
     @Override
     public GenericAboutToStartOrSubmitCallbackResponse<FinremCaseData> handle(
-        FinremCallbackRequest callbackRequestWithFinremCaseDetails, String userAuthorisation) {
-        log.info("Consented Create General Order submitted callback for case id: {}",
-            callbackRequestWithFinremCaseDetails.getCaseDetails().getId());
+        FinremCallbackRequest callbackRequest, String userAuthorisation) {
+        log.info(CallbackHandlerLogger.submitted(callbackRequest));
 
-        FinremCaseDetails caseDetails = callbackRequestWithFinremCaseDetails.getCaseDetails();
+        FinremCaseDetails caseDetails = callbackRequest.getCaseDetails();
         generalOrderRaisedCorresponder.sendCorrespondence(caseDetails);
 
-        return GenericAboutToStartOrSubmitCallbackResponse.<FinremCaseData>builder()
-            .data(caseDetails.getData())
-            .build();
+        return submittedResponse();
     }
 }
