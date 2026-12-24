@@ -5,54 +5,44 @@ import org.springframework.stereotype.Service;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.controllers.GenericAboutToStartOrSubmitCallbackResponse;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.CallbackHandlerLogger;
-import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackHandler;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.service.CaseDataService;
-import uk.gov.hmcts.reform.finrem.caseorchestration.service.GeneralOrderService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralOrderWrapper;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.IdamService;
 
-import static uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType.ABOUT_TO_SUBMIT;
+import java.time.Clock;
+
+import static uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType.ABOUT_TO_START;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType.GENERAL_ORDER;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType.GENERAL_ORDER_CONSENT_IN_CONTESTED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CONTESTED;
 
 @Service
 @Slf4j
-public class CreateGeneralOrderContestedAboutToSubmitHandler extends FinremCallbackHandler {
+public class CreateGeneralOrderAboutToStartHandler extends uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.CreateGeneralOrderAboutToStartHandler {
 
-    private final CaseDataService caseDataService;
-    private final GeneralOrderService generalOrderService;
-
-    public CreateGeneralOrderContestedAboutToSubmitHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
-                                                           CaseDataService caseDataService,
-                                                           GeneralOrderService generalOrderService) {
-        super(finremCaseDetailsMapper);
-        this.caseDataService = caseDataService;
-        this.generalOrderService = generalOrderService;
+    public CreateGeneralOrderAboutToStartHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
+                                                 IdamService idamService, Clock clock) {
+        super(finremCaseDetailsMapper, idamService, clock);
     }
 
     @Override
     public boolean canHandle(CallbackType callbackType, CaseType caseType, EventType eventType) {
-        return ABOUT_TO_SUBMIT.equals(callbackType) && CONTESTED.equals(caseType)
+        return ABOUT_TO_START.equals(callbackType) && CONTESTED.equals(caseType)
             && (GENERAL_ORDER.equals(eventType) || GENERAL_ORDER_CONSENT_IN_CONTESTED.equals(eventType));
     }
 
     @Override
     public GenericAboutToStartOrSubmitCallbackResponse<FinremCaseData> handle(
         FinremCallbackRequest callbackRequest, String userAuthorisation) {
-        log.info(CallbackHandlerLogger.aboutToSubmit(callbackRequest));
+        log.info(CallbackHandlerLogger.aboutToStart(callbackRequest));
 
         FinremCaseData caseData = callbackRequest.getFinremCaseData();
-        EventType eventId = callbackRequest.getEventType();
-
-        if (GENERAL_ORDER_CONSENT_IN_CONTESTED.equals(eventId) && caseDataService.hasConsentOrder(caseData)) {
-            generalOrderService.addConsentedInContestedGeneralOrderToCollection(caseData);
-        } else {
-            generalOrderService.addContestedGeneralOrderToCollection(caseData);
-        }
+        GeneralOrderWrapper generalOrderWrapper = caseData.getGeneralOrderWrapper();
+        initGeneralOrder(generalOrderWrapper, userAuthorisation);
 
         return response(caseData);
     }

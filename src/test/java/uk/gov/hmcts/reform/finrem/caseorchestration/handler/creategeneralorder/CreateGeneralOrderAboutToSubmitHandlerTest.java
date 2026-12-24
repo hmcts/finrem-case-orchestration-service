@@ -10,7 +10,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
-import uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.contested.CreateGeneralOrderContestedAboutToSubmitHandler;
+import uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.contested.CreateGeneralOrderAboutToSubmitHandler;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
@@ -39,10 +39,10 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CO
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CONTESTED;
 
 @ExtendWith(MockitoExtension.class)
-class CreateGeneralOrderContestedAboutToSubmitHandlerTest {
+class CreateGeneralOrderAboutToSubmitHandlerTest {
 
     @InjectMocks
-    private CreateGeneralOrderContestedAboutToSubmitHandler handler;
+    private CreateGeneralOrderAboutToSubmitHandler handler;
 
     @Mock
     private FinremCaseDetailsMapper mapper;
