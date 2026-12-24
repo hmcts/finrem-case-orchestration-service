@@ -1,4 +1,4 @@
-package uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder;
+package uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.contested;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,7 +11,6 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
-import uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.consented.CreateGeneralOrderConsentedAboutToStartHandler;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseDocument;
@@ -42,9 +41,9 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CO
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CONTESTED;
 
 @ExtendWith(MockitoExtension.class)
-class CreateGeneralOrderConsentedAboutToStartHandlerTest {
+class CreateGeneralOrderAboutToStartHandlerTest {
     @InjectMocks
-    private CreateGeneralOrderConsentedAboutToStartHandler handler;
+    private CreateGeneralOrderAboutToStartHandler handler;
 
     @Mock
     private FinremCaseDetailsMapper mapper;
@@ -63,21 +62,21 @@ class CreateGeneralOrderConsentedAboutToStartHandlerTest {
 
     private static Stream<Arguments> testCanHandle() {
         return Stream.of(
-            // Consented
-            Arguments.of(ABOUT_TO_START, CONSENTED, GENERAL_ORDER, true),
-            Arguments.of(MID_EVENT, CONSENTED, GENERAL_ORDER, false),
-            Arguments.of(ABOUT_TO_SUBMIT, CONSENTED, GENERAL_ORDER, false),
-            Arguments.of(SUBMITTED, CONSENTED, GENERAL_ORDER, false),
-
             // Contested
-            Arguments.of(ABOUT_TO_START, CONTESTED, GENERAL_ORDER, false),
+            Arguments.of(ABOUT_TO_START, CONTESTED, GENERAL_ORDER, true),
             Arguments.of(MID_EVENT, CONTESTED, GENERAL_ORDER, false),
             Arguments.of(ABOUT_TO_SUBMIT, CONTESTED, GENERAL_ORDER, false),
             Arguments.of(SUBMITTED, CONTESTED, GENERAL_ORDER, false),
-            Arguments.of(ABOUT_TO_START, CONTESTED, GENERAL_ORDER_CONSENT_IN_CONTESTED, false),
+            Arguments.of(ABOUT_TO_START, CONTESTED, GENERAL_ORDER_CONSENT_IN_CONTESTED, true),
             Arguments.of(MID_EVENT, CONTESTED, GENERAL_ORDER_CONSENT_IN_CONTESTED, false),
             Arguments.of(ABOUT_TO_SUBMIT, CONTESTED, GENERAL_ORDER_CONSENT_IN_CONTESTED, false),
             Arguments.of(SUBMITTED, CONTESTED, GENERAL_ORDER_CONSENT_IN_CONTESTED, false),
+
+            // Consented
+            Arguments.of(ABOUT_TO_START, CONSENTED, GENERAL_ORDER, false),
+            Arguments.of(MID_EVENT, CONSENTED, GENERAL_ORDER, false),
+            Arguments.of(ABOUT_TO_SUBMIT, CONSENTED, GENERAL_ORDER, false),
+            Arguments.of(SUBMITTED, CONSENTED, GENERAL_ORDER, false),
 
             Arguments.of(ABOUT_TO_START, CONSENTED, GENERAL_ORDER_CONSENT_IN_CONTESTED, false),
             Arguments.of(ABOUT_TO_START, CONTESTED, ASSIGN_DOCUMENT_CATEGORIES, false),
@@ -126,7 +125,7 @@ class CreateGeneralOrderConsentedAboutToStartHandlerTest {
     private FinremCallbackRequest createRequest(FinremCaseData caseData) {
         return FinremCallbackRequest.builder()
             .caseDetails(FinremCaseDetails.builder()
-                .caseType(CONSENTED)
+                .caseType(CONTESTED)
                 .data(caseData)
                 .build())
             .build();
