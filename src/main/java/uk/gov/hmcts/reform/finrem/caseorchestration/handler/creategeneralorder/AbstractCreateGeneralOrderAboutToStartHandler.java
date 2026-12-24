@@ -8,13 +8,13 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.service.IdamService;
 import java.time.Clock;
 import java.time.LocalDate;
 
-public abstract class CreateGeneralOrderAboutToStartHandler extends FinremCallbackHandler {
+public abstract class AbstractCreateGeneralOrderAboutToStartHandler extends FinremCallbackHandler {
 
     private final IdamService idamService;
     private final Clock clock;
 
-    public CreateGeneralOrderAboutToStartHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
-                                                 IdamService idamService, Clock clock) {
+    public AbstractCreateGeneralOrderAboutToStartHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
+                                                         IdamService idamService, Clock clock) {
         super(finremCaseDetailsMapper);
         this.idamService = idamService;
         this.clock = clock;
