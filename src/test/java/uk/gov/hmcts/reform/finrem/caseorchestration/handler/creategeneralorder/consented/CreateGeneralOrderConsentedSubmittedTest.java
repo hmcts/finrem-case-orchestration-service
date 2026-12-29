@@ -5,15 +5,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import uk.gov.hmcts.reform.finrem.caseorchestration.FinremCallbackRequestFactory;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
-import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.generalorder.FinremGeneralOrderRaisedConsentedCorresponder;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.AUTH_TOKEN;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CONSENTED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.test.Assertions.assertCanHandle;
 
@@ -24,7 +25,7 @@ class CreateGeneralOrderConsentedSubmittedTest {
     private CreateGeneralOrderConsentedSubmittedHandler handler;
 
     @Mock
-    private FinremGeneralOrderRaisedConsentedCorresponder corresponder;
+    private FinremGeneralOrderRaisedConsentedCorresponder generalOrderRaisedCorresponder;
 
     @Test
     void testCanHandle() {
@@ -32,15 +33,13 @@ class CreateGeneralOrderConsentedSubmittedTest {
     }
 
     @Test
-    void testHandle() {
-        FinremCaseDetails caseDetails = new FinremCaseDetails();
-        FinremCallbackRequest request = FinremCallbackRequest.builder()
-            .caseDetails(caseDetails)
-            .build();
+    void givenCase_whenHandled_shouldSendCorrespondence() {
+        FinremCaseData caseData = mock(FinremCaseData.class);
+        var request = FinremCallbackRequestFactory.from(caseData);
 
-        var response = handler.handle(request, "some-token");
+        var response = handler.handle(request, AUTH_TOKEN);
 
         assertThat(response).isNotNull();
-        verify(corresponder, times(1)).sendCorrespondence(caseDetails);
+        verify(generalOrderRaisedCorresponder).sendCorrespondence(request.getCaseDetails());
     }
 }
