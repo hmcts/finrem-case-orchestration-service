@@ -25,7 +25,8 @@ public abstract class ManageLipAccessAboutToSubmitHandler extends FinremAboutToS
     private final ManageLipAccessCorresponder manageLipAccessCorresponder;
     private final CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService;
 
-    private final static String EMAIL_MISSING_VALIDATION_ERROR = "No email address is recorded on the case for the citizen. Update the email address and try again.";
+    private static final String EMAIL_MISSING_VALIDATION_ERROR =
+        "No email address is recorded on the case for the citizen. Update the email address and try again.";
 
     protected ManageLipAccessAboutToSubmitHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
                                                   ManageLipAccessCorresponder manageLipAccessCorresponder,
