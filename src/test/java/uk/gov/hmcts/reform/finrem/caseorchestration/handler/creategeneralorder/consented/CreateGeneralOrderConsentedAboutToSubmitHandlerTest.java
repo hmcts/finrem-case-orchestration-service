@@ -5,18 +5,17 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import uk.gov.hmcts.reform.finrem.caseorchestration.FinremCallbackRequestFactory;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
-import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.GeneralOrderService;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType.GENERAL_ORDER;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.AUTH_TOKEN;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CONSENTED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.test.Assertions.assertCanHandle;
 
@@ -35,21 +34,14 @@ class CreateGeneralOrderConsentedAboutToSubmitHandlerTest {
     }
 
     @Test
-    void testHandleConsentedCase() {
-        FinremCaseData caseData = new FinremCaseData();
-        FinremCaseDetails caseDetails = FinremCaseDetails.builder()
-            .caseType(CONSENTED)
-            .data(caseData)
-            .build();
-        FinremCallbackRequest request = FinremCallbackRequest.builder()
-            .eventType(GENERAL_ORDER)
-            .caseDetails(caseDetails)
-            .build();
+    void givenCase_whenHandled_shouldAddConsentedGeneralOrderToCollection() {
+        FinremCaseData caseData = mock(FinremCaseData.class);
+        var request = FinremCallbackRequestFactory.from(caseData);
 
-        var response = handler.handle(request, "some-token");
+        var response = handler.handle(request, AUTH_TOKEN);
         assertThat(response).isNotNull();
-        verify(generalOrderService, times(1))
-            .addConsentedGeneralOrderToCollection(caseData);
+        assertThat(response.getData()).isEqualTo(caseData);
+        verify(generalOrderService).addConsentedGeneralOrderToCollection(caseData);
         verifyNoMoreInteractions(generalOrderService);
     }
 }
