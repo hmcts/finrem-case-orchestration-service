@@ -18,10 +18,10 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CO
 
 @Service
 @Slf4j
-public class CreateGeneralOrderConsentedAboutToStartHandler extends AbstractCreateGeneralOrderAboutToStartHandler {
+public class CreateGeneralOrderAboutToStartHandler extends AbstractCreateGeneralOrderAboutToStartHandler {
 
-    public CreateGeneralOrderConsentedAboutToStartHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
-                                                          IdamService idamService, Clock clock) {
+    public CreateGeneralOrderAboutToStartHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
+                                                 IdamService idamService, Clock clock) {
         super(finremCaseDetailsMapper, idamService, clock);
     }
 
