@@ -62,7 +62,6 @@ public class AmendApplicationContestedControllerTest extends BaseControllerTest 
 
         ((ObjectNode) requestContent.get("case_details").get("case_data")).put("applicantRepresented", "No");
 
-
         mvc.perform(post(AMEND_APPLICATION_APP_SOL_URL)
                 .content(requestContent.toString())
                 .header(AUTHORIZATION_HEADER, AUTH_TOKEN)
