@@ -17,7 +17,6 @@ class CreateGeneralOrderAboutToStartHandlerTest {
 
     @Test
     void testCanHandle() {
-        assertCanHandle(handler,
-            CallbackType.ABOUT_TO_START, CaseType.CONSENTED, EventType.GENERAL_ORDER);
+        assertCanHandle(handler, CallbackType.ABOUT_TO_START, CaseType.CONSENTED, EventType.GENERAL_ORDER);
     }
 }
