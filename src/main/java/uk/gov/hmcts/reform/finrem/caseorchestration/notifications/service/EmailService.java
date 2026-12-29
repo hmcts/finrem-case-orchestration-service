@@ -1,5 +1,10 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.notifications.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.json.JsonReadFeature;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -34,8 +39,29 @@ public class EmailService {
     @Value("#{${uk.gov.notify.email.templates}}")
     private Map<String, String> emailTemplates;
 
-    @Value("#{${uk.gov.notify.email.template.vars}}")
     private Map<String, Map<String, String>> emailTemplateVars;
+
+    /**
+     * Parses {@code uk.gov.notify.email.template.vars} using Jackson instead of SpEL
+     * to avoid Spring's 10,000-character SpEL expression length limit.
+     *
+     * @param rawEmailTemplateVars raw template vars map string from configuration
+     */
+    @Value("${uk.gov.notify.email.template.vars}")
+    public void setEmailTemplateVars(String rawEmailTemplateVars) {
+        ObjectMapper mapper = JsonMapper.builder()
+            .enable(JsonReadFeature.ALLOW_UNQUOTED_FIELD_NAMES)
+            .enable(JsonReadFeature.ALLOW_SINGLE_QUOTES)
+            .build();
+        try {
+            this.emailTemplateVars = mapper.readValue(
+                rawEmailTemplateVars,
+                new TypeReference<Map<String, Map<String, String>>>() {}
+            );
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Failed to parse uk.gov.notify.email.template.vars", e);
+        }
+    }
 
     @Value("#{${uk.gov.notify.email.contestedContactEmails}}")
     private Map<String, Map<String, String>> contestedContactEmails;
@@ -96,6 +122,7 @@ public class EmailService {
         templateVars.put("solicitorReferenceNumber", notificationRequest.getSolicitorReferenceNumber());
         templateVars.put("divorceCaseNumber", notificationRequest.getDivorceCaseNumber());
         templateVars.put("notificationEmail", notificationRequest.getNotificationEmail());
+        templateVars.put("updatedEmail", notificationRequest.getUpdatedEmail());
         templateVars.put("name", notificationRequest.getName());
         templateVars.put("applicantName", notificationRequest.getApplicantName());
         templateVars.put("respondentName", notificationRequest.getRespondentName());
@@ -213,17 +240,28 @@ public class EmailService {
             String courtName = (String) templateVars.get("courtName");
             templateVars.put("hasCourtName", StringUtils.isNotBlank(courtName));
         }
-        if (EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION.name().equals(templateName)) {
+        if (EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION.name().equals(templateName)
+            || EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE.name().equals(templateName)
+            || EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION.name().equals(templateName)) {
             templateVars.put(
                 "hasDivorceAccount",
                 Boolean.TRUE.equals(notificationRequest.getHasDivorceAccount())
             );
         }
+
+        if (EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION.name().equals(templateName)
+            || EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE.name().equals(templateName)) {
+            if (StringUtils.isNotBlank(notificationRequest.getAccessCode())) {
+                templateVars.put("accessCode", notificationRequest.getAccessCode());
+            }
+        }
     }
 
     private boolean isCitizenTemplate(String templateName) {
         return EmailTemplateNames.FR_CUI_DOCUMENTS_UPLOADED.name().equals(templateName)
-            || EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION.name().equals(templateName);
+            || EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION.name().equals(templateName)
+            || EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE.name().equals(templateName)
+            || EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION.name().equals(templateName);
     }
 
     protected void populateTemplateVarsFromApplicationProperties(Map<String, Object> templateVars, String templateName) {

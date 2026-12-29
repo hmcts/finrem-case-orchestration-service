@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -172,6 +173,59 @@ class AccessCodeGeneratorTest {
             assertFalse(generated);
             assertNull(data.getApplicantAccessCodes());
             assertNull(data.getRespondentAccessCodes());
+        }
+    }
+
+    @Nested
+    class TestRegenerateAccessCode {
+        @Test
+        void shouldInvalidateApplicantHistoryAndAppendNewValidCode() {
+            FinremCaseData data = new FinremCaseData();
+            data.setApplicantAccessCodes(List.of(
+                AccessCodeCollection.builder()
+                    .value(AccessCodeEntry.builder().accessCode("AAAA2222").isValid(YesOrNo.YES).build())
+                    .build(),
+                AccessCodeCollection.builder()
+                    .value(AccessCodeEntry.builder().accessCode("BBBB3333").isValid(YesOrNo.NO).build())
+                    .build()
+            ));
+
+            String newCode = AccessCodeGenerator.regenerateAccessCode(data, APPLICANT);
+
+            assertNotNull(newCode);
+            assertEquals(3, data.getApplicantAccessCodes().size());
+            assertEquals(YesOrNo.NO, data.getApplicantAccessCodes().get(0).getValue().getIsValid());
+            assertEquals(YesOrNo.NO, data.getApplicantAccessCodes().get(1).getValue().getIsValid());
+            assertEquals(YesOrNo.YES, data.getApplicantAccessCodes().get(2).getValue().getIsValid());
+            assertEquals(newCode, data.getApplicantAccessCodes().get(2).getValue().getAccessCode());
+            assertNull(data.getRespondentAccessCodes());
+        }
+
+        @Test
+        void shouldInvalidateRespondentHistoryAndAppendNewValidCode() {
+            FinremCaseData data = new FinremCaseData();
+            data.setRespondentAccessCodes(List.of(
+                AccessCodeCollection.builder()
+                    .value(AccessCodeEntry.builder().accessCode("CCCC4444").isValid(YesOrNo.YES).build())
+                    .build()
+            ));
+
+            String newCode = AccessCodeGenerator.regenerateAccessCode(data, RESPONDENT);
+
+            assertNotNull(newCode);
+            assertEquals(2, data.getRespondentAccessCodes().size());
+            assertEquals(YesOrNo.NO, data.getRespondentAccessCodes().getFirst().getValue().getIsValid());
+            assertEquals(YesOrNo.YES, data.getRespondentAccessCodes().get(1).getValue().getIsValid());
+            assertEquals(newCode, data.getRespondentAccessCodes().get(1).getValue().getAccessCode());
+            assertNull(data.getApplicantAccessCodes());
+        }
+
+        @Test
+        void shouldThrowForUnsupportedRecipient() {
+            FinremCaseData data = new FinremCaseData();
+
+            assertThrows(IllegalArgumentException.class,
+                () -> AccessCodeGenerator.regenerateAccessCode(data, INTERVENER_ONE));
         }
     }
 

@@ -101,16 +101,18 @@ public abstract class CUILinkToCaseAboutToSubmitHandler extends FinremCallbackHa
         Long caseId = callbackRequest.getCaseDetails().getId();
         String userId = getCitizenIdamUserIdFromAccessCode(mergedAccessCodes)
             .orElseThrow(() -> new IllegalStateException("No userId found in access code collection"));
-        String caseRole = citizenCaseRole();
+        String citizenCaseRole = citizenCaseRole();
 
         try {
-            assignCaseAccessService.grantCaseRoleToUser(caseId, userId, caseRole, null);
+            assignCaseAccessService.findAndRevokeRole(caseId.toString(), citizenCaseRole);
+
+            assignCaseAccessService.grantCaseRoleToUser(caseId, userId, citizenCaseRole, null);
 
             log.info("Successfully linked citizen user to case. caseId: {}, userId: {}, caseRole: {}",
-                caseId, userId, caseRole);
+                caseId, userId, citizenCaseRole);
         } catch (RuntimeException error) {
             log.error("Error linking citizen user to case. caseId: {}, userId: {}, caseRole: {}, error: {}",
-                caseId, userId, caseRole, error.getMessage());
+                caseId, userId, citizenCaseRole, error.getMessage());
             throw error;
         }
     }

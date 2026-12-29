@@ -102,6 +102,8 @@ public enum EventType {
     LINK_RESPONDENT_TO_CASE("CUI_linkRespondentToCase"),
     CUI_APPLICANT_DOCUMENT_UPLOAD("CUI_applicantUploadDocuments"),
     CUI_RESPONDENT_DOCUMENT_UPLOAD("CUI_respondentUploadDocuments"),
+    MANAGE_APPLICANT_LIP_ACCESS("FR_manageApplicantLipAccess"),
+    MANAGE_RESPONDENT_LIP_ACCESS("FR_manageRespondentLipAccess"),
     HWF_ACCEPTED_AND_ISSUE("FR_HWFAcceptedAndIssue"),
     FEE_ACCOUNT_DEBITED_AND_ISSUE("FR_feeAccountDebitedAndIssue"),
     @JsonEnumDefaultValue

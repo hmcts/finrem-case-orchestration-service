@@ -1,8 +1,8 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citizen;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.managehearings.HearingMode;
@@ -26,7 +26,10 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.
  * {@link FinremCaseDetails} using the supplied {@link NotificationParty}.</p>
  */
 @Service
+@RequiredArgsConstructor
 public class CitizenDocumentsUploadedCorresponder {
+
+    private final CitizenNotificationRequestFactory citizenNotificationRequestFactory;
 
     private static final DateTimeFormatter TIME_OF_SUBMISSION_DISPLAY_FORMAT = DateTimeFormatter.ofPattern("h:mma 'on' dd/MM/yyyy");
     private static final ZoneId TIME_OF_SUBMISSION_DISPLAY_TIMEZONE = ZoneId.of("Europe/London");
@@ -42,11 +45,9 @@ public class CitizenDocumentsUploadedCorresponder {
     public SendCorrespondenceEvent buildCorrespondenceEvent(FinremCaseDetails caseDetails,
                                                              String authToken,
                                                              NotificationParty notificationParty) {
-        NotificationRequest notificationRequest = NotificationRequest.builder()
-            .caseReferenceNumber(caseDetails.getCaseIdAsString())
-            .caseType(CaseType.CONTESTED.name().toLowerCase())
+        NotificationRequest notificationRequest = citizenNotificationRequestFactory
+            .baseCitizenRequest(caseDetails, notificationParty)
             .contactCourtName(getCitizenUploadCourtName(caseDetails))
-            .contactCourtEmail(getCitizenUploadCourtEmail(caseDetails))
             .timeOfSubmission(getCitizenUploadTime())
             .build();
 
@@ -66,10 +67,6 @@ public class CitizenDocumentsUploadedCorresponder {
 
         String frcName = caseDetails.getData().getConsentOrderWrapper().getConsentOrderFrcName();
         return StringUtils.hasText(frcName) ? frcName : "";
-    }
-
-    private String getCitizenUploadCourtEmail(FinremCaseDetails caseDetails) {
-        return ofNullable(caseDetails.getData().getConsentOrderWrapper().getConsentOrderFrcEmail()).orElse("");
     }
 
     private boolean isFirstHearingInPerson(FinremCaseData caseData) {

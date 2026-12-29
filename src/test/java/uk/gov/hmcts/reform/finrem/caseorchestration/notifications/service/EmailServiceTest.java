@@ -81,6 +81,7 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_PREPARE_FOR_HEARING_INTERVENER_SOL;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_VACATE_NOTIFICATION_SOLICITOR;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_DOCUMENTS_UPLOADED;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_HWF_SUCCESSFUL;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_INTERVENER_ADDED_EMAIL;
@@ -1009,6 +1010,20 @@ class EmailServiceTest {
             emailService.buildTemplateVars(notificationRequest, FR_CUI_SIGN_IN_CONFIRMATION.name());
 
         assertThat(returnedTemplateVars)
+            .containsEntry("hasDivorceAccount", true)
+            .containsEntry("citizenLoginUrl", citizenLoginUrl);
+    }
+
+    @Test
+    void givenEmailChangedConfirmationTemplate_whenBuildingTemplateVars_thenAddsUpdatedEmail() {
+        notificationRequest.setHasDivorceAccount(true);
+        notificationRequest.setUpdatedEmail("new-applicant@example.com");
+
+        Map<String, Object> returnedTemplateVars =
+            emailService.buildTemplateVars(notificationRequest, FR_CUI_EMAIL_CHANGED_CONFIRMATION.name());
+
+        assertThat(returnedTemplateVars)
+            .containsEntry("updatedEmail", "new-applicant@example.com")
             .containsEntry("hasDivorceAccount", true)
             .containsEntry("citizenLoginUrl", citizenLoginUrl);
     }

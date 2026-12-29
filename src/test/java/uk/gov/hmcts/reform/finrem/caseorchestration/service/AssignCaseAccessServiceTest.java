@@ -20,6 +20,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseAssignmentUser
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseAssignmentUserRolesRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseAssignmentUserRolesResource;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseAssignmentUserRolesResponse;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseRole;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.searchuserrole.SearchCaseAssignedUserRolesRequest;
@@ -214,6 +215,32 @@ public class AssignCaseAccessServiceTest extends BaseServiceTest {
         assertThat(response).isNull();
         response = assignCaseAccessService.findAndRevokeCreatorRole("123");
         assertThat(response).isNull();
+    }
+
+    @Test
+    public void shouldRevokeSpecifiedRoleWhenPresent() throws JsonProcessingException {
+        when(systemUserService.getSysUserToken()).thenReturn(TEST_S2S_TOKEN);
+
+        caseDataApi.stubFor(get(urlEqualTo("/case-users?case_ids=123"))
+            .willReturn(aResponse()
+                .withStatus(HttpStatus.OK.value())
+                .withHeader(CONTENT_TYPE, APPLICATION_JSON_VALUE)
+                .withBody(mapper.writeValueAsString(generateResourceWhenApplicantRoleOnCase()))));
+
+        caseDataApi.stubFor(delete(urlEqualTo("/case-users"))
+            .willReturn(aResponse()
+                .withStatus(HttpStatus.OK.value())
+                .withHeader(CONTENT_TYPE, APPLICATION_JSON_VALUE)
+                .withBody(mapper.writeValueAsString(CaseAssignmentUserRolesResponse.builder()
+                    .statusMessage("Success")
+                    .build()))));
+
+        CaseAssignmentUserRolesResponse response = assignCaseAccessService.findAndRevokeRole(
+            "123",
+            CaseRole.CITIZEN_APPLICANT.getCcdCode()
+        );
+
+        assertThat(response.getStatusMessage()).isEqualTo("Success");
     }
 
     @Test
@@ -431,6 +458,18 @@ public class AssignCaseAccessServiceTest extends BaseServiceTest {
                 .caseDataId(TEST_CASE_ID)
                 .userId(TEST_USER_ID).build()
             );
+
+        return CaseAssignmentUserRolesResource.builder().caseAssignmentUserRoles(roles).build();
+    }
+
+    private CaseAssignmentUserRolesResource generateResourceWhenApplicantRoleOnCase() {
+        List<CaseAssignmentUserRole> roles = List.of(
+            CaseAssignmentUserRole.builder()
+                .caseRole(CaseRole.CITIZEN_APPLICANT.getCcdCode())
+                .caseDataId(TEST_CASE_ID)
+                .userId(TEST_USER_ID)
+                .build()
+        );
 
         return CaseAssignmentUserRolesResource.builder().caseAssignmentUserRoles(roles).build();
     }

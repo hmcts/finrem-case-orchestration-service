@@ -137,7 +137,7 @@ class CitizenPinInPostServiceTest {
         }
 
         @Test
-        void shouldPreferUsedCodeOverEarlierValidCode() {
+        void shouldPreferValidCodeOverUsedCode() {
             AccessCodeCollection activated = AccessCodeCollection.builder()
                 .value(AccessCodeEntry.builder()
                     .accessCode("USED2345")
@@ -151,11 +151,11 @@ class CitizenPinInPostServiceTest {
                 activated
             ));
 
-            assertEquals(Optional.of("USED2345"), service.findAccessCodeForRecipient(caseData, APPLICANT));
+            assertEquals(Optional.of("VALID234"), service.findAccessCodeForRecipient(caseData, APPLICANT));
         }
 
         @Test
-        void shouldRecogniseActivationFromIdamIdWithoutUsedAt() {
+        void shouldPreferValidCodeOverIdamActivatedCode() {
             AccessCodeCollection activated = AccessCodeCollection.builder()
                 .value(AccessCodeEntry.builder()
                     .accessCode("LINK2345")
@@ -169,11 +169,11 @@ class CitizenPinInPostServiceTest {
                 activated
             ));
 
-            assertEquals(Optional.of("LINK2345"), service.findAccessCodeForRecipient(caseData, APPLICANT));
+            assertEquals(Optional.of("VALID234"), service.findAccessCodeForRecipient(caseData, APPLICANT));
         }
 
         @Test
-        void shouldReturnFirstActivatedCodeInCollectionOrder() {
+        void shouldReturnFirstActivatedCodeWhenNoneAreValid() {
             AccessCodeCollection first = AccessCodeCollection.builder()
                 .value(AccessCodeEntry.builder()
                     .accessCode("FIRST234")

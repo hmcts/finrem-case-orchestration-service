@@ -17,7 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CitizenDocumentsUploadedCorresponderTest {
 
-    private final CitizenDocumentsUploadedCorresponder underTest = new CitizenDocumentsUploadedCorresponder();
+    private final CitizenDocumentsUploadedCorresponder underTest =
+        new CitizenDocumentsUploadedCorresponder(new CitizenNotificationRequestFactory());
 
     @Test
     void shouldBuildEventForCitizenApplicant() {
