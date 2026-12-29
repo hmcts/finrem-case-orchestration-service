@@ -10,7 +10,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
-import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
@@ -36,9 +35,6 @@ class CreateGeneralOrderConsentedSubmittedTest {
 
     @InjectMocks
     private CreateGeneralOrderConsentedSubmittedHandler handler;
-
-    @Mock
-    private FinremCaseDetailsMapper mapper;
 
     @Mock
     private FinremGeneralOrderRaisedConsentedCorresponder corresponder;
