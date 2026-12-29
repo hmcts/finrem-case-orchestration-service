@@ -35,18 +35,23 @@ public class CreateGeneralOrderMidHandler extends FinremCallbackHandler {
     }
 
     @Override
-    public GenericAboutToStartOrSubmitCallbackResponse<FinremCaseData> handle(
-        FinremCallbackRequest callbackRequest, String userAuthorisation) {
+    public GenericAboutToStartOrSubmitCallbackResponse<FinremCaseData> handle(FinremCallbackRequest callbackRequest,
+                                                                              String userAuthorisation) {
         log.info(CallbackHandlerLogger.midEvent(callbackRequest));
 
         FinremCaseData caseData = callbackRequest.getFinremCaseData();
+        generatePreviewDocument(callbackRequest, userAuthorisation);
 
+        return response(caseData);
+    }
+
+    private void generatePreviewDocument(FinremCallbackRequest callbackRequest, String userAuthorisation) {
         Map<String, Object> generalOrder = generalOrderService.createGeneralOrder(userAuthorisation,
             finremCaseDetailsMapper.mapToCaseDetails(callbackRequest.getCaseDetails()));
         CaseDocument previewDocument = (CaseDocument) generalOrder.get(GENERAL_ORDER_PREVIEW_DOCUMENT);
-        caseData.getGeneralOrderWrapper().setGeneralOrderPreviewDocument(previewDocument);
 
-        return response(caseData);
+        callbackRequest.getFinremCaseData().getGeneralOrderWrapper()
+            .setGeneralOrderPreviewDocument(previewDocument);
     }
 
     @Override
