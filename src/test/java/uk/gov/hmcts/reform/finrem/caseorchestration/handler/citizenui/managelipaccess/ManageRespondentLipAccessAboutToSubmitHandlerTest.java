@@ -8,11 +8,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.finrem.caseorchestration.FinremCallbackRequestFactory;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
+import uk.gov.hmcts.reform.finrem.caseorchestration.helper.DocumentHelper.PaperNotificationRecipient;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citizen.ManageLipAccessCorresponder;
@@ -77,22 +77,22 @@ class ManageRespondentLipAccessAboutToSubmitHandlerTest {
             .caseDetails(callbackRequest.getCaseDetails())
             .build();
 
-        when(manageLipAccessCorresponder.buildNewAccessCodeInviteEvent(
-            eq(callbackRequest.getCaseDetails()),
+        when(manageLipAccessCorresponder.buildCorrespondenceEvents(
+            eq(callbackRequest),
             eq(AUTH_TOKEN),
-            eq(NotificationParty.CITIZEN_RESPONDENT),
+            eq(PaperNotificationRecipient.RESPONDENT),
             notNull())
-        ).thenReturn(event);
+        ).thenReturn(List.of(event));
 
         var response = handler.handle(callbackRequest, AUTH_TOKEN);
 
         assertThat(response.getErrors()).isNullOrEmpty();
         assertThat(response.getData().getRespondentAccessCodes()).hasSize(1);
 
-        verify(manageLipAccessCorresponder).buildNewAccessCodeInviteEvent(
-            eq(callbackRequest.getCaseDetails()),
+        verify(manageLipAccessCorresponder).buildCorrespondenceEvents(
+            eq(callbackRequest),
             eq(AUTH_TOKEN),
-            eq(NotificationParty.CITIZEN_RESPONDENT),
+            eq(PaperNotificationRecipient.RESPONDENT),
             notNull()
         );
 

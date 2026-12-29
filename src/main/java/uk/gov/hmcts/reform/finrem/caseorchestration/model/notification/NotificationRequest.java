@@ -21,8 +21,6 @@ public class NotificationRequest {
     private String name;
     @JsonProperty("notificationEmail")
     private String notificationEmail;
-    @JsonProperty("updatedEmail")
-    private String updatedEmail;
     @JsonProperty("selectedCourt")
     private String selectedCourt;
     @JsonProperty("caseType")
@@ -71,6 +69,7 @@ public class NotificationRequest {
     private String dateOfIssue;
     private String timeOfSubmission;
     private String accessCode;
+    private String updatedEmail;
     private List<byte[]> documentContentsList;
     private Boolean hasDivorceAccount;
 }

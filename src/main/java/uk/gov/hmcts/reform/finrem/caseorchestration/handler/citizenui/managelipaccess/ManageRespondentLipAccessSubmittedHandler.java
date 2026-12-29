@@ -6,8 +6,6 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.helper.DocumentHelper.PaperN
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.citizenui.CitizenPinInPostService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citizen.ManageLipAccessCorresponder;
@@ -36,23 +34,8 @@ public class ManageRespondentLipAccessSubmittedHandler extends ManageLipAccessSu
     }
 
     @Override
-    protected NotificationParty notificationParty() {
-        return NotificationParty.CITIZEN_RESPONDENT;
-    }
-
-    @Override
-    protected NotificationParty formerNotificationParty() {
-        return NotificationParty.FORMER_CITIZEN_RESPONDENT_ONLY;
-    }
-
-    @Override
     protected PaperNotificationRecipient paperNotificationRecipient() {
         return PaperNotificationRecipient.RESPONDENT;
-    }
-
-    @Override
-    protected String getRecipientEmail(FinremCaseData caseData) {
-        return caseData.getContactDetailsWrapper().getRespondentEmail();
     }
 }
 

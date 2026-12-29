@@ -2,12 +2,17 @@ package uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citi
 
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.springframework.stereotype.Service;
+import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
+import uk.gov.hmcts.reform.finrem.caseorchestration.helper.DocumentHelper.PaperNotificationRecipient;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.notification.NotificationRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION;
@@ -18,6 +23,67 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.
 public class ManageLipAccessCorresponder {
 
     private final CitizenNotificationRequestFactory citizenNotificationRequestFactory;
+
+    public List<SendCorrespondenceEvent> buildCorrespondenceEvents(FinremCallbackRequest callbackRequest,
+                                                                   String authToken,
+                                                                   PaperNotificationRecipient recipient,
+                                                                   String accessCode) {
+        FinremCaseData currentCaseData = callbackRequest.getFinremCaseData();
+        FinremCaseData previousCaseData = callbackRequest.getFinremCaseDataBefore();
+
+        String currentEmail = getRecipientEmail(currentCaseData, recipient);
+        String previousEmail = previousCaseData == null ? null : getRecipientEmail(previousCaseData, recipient);
+
+        List<SendCorrespondenceEvent> events = new ArrayList<>();
+        if (hasEmailChanged(previousEmail, currentEmail)) {
+            events.add(buildEmailChangedConfirmationEvent(
+                callbackRequest.getCaseDetails(),
+                callbackRequest.getCaseDetailsBefore(),
+                authToken,
+                formerNotificationParty(recipient),
+                previousEmail,
+                currentEmail
+            ));
+        }
+
+        events.add(buildNewAccessCodeInviteEvent(
+            callbackRequest.getCaseDetails(),
+            authToken,
+            notificationParty(recipient),
+            accessCode
+        ));
+
+        return events;
+    }
+
+    private boolean hasEmailChanged(String previousEmail, String currentEmail) {
+        return StringUtils.isNotBlank(previousEmail)
+            && !Strings.CI.equals(previousEmail.trim(), StringUtils.trimToEmpty(currentEmail));
+    }
+
+    private NotificationParty notificationParty(PaperNotificationRecipient recipient) {
+        return switch (recipient) {
+            case APPLICANT -> NotificationParty.CITIZEN_APPLICANT;
+            case RESPONDENT -> NotificationParty.CITIZEN_RESPONDENT;
+            default -> throw new IllegalArgumentException("Unsupported recipient: " + recipient);
+        };
+    }
+
+    private NotificationParty formerNotificationParty(PaperNotificationRecipient recipient) {
+        return switch (recipient) {
+            case APPLICANT -> NotificationParty.FORMER_CITIZEN_APPLICANT_ONLY;
+            case RESPONDENT -> NotificationParty.FORMER_CITIZEN_RESPONDENT_ONLY;
+            default -> throw new IllegalArgumentException("Unsupported recipient: " + recipient);
+        };
+    }
+
+    private String getRecipientEmail(FinremCaseData caseData, PaperNotificationRecipient recipient) {
+        return switch (recipient) {
+            case APPLICANT -> caseData.getContactDetailsWrapper().getApplicantEmail();
+            case RESPONDENT -> caseData.getContactDetailsWrapper().getRespondentEmail();
+            default -> throw new IllegalArgumentException("Unsupported recipient: " + recipient);
+        };
+    }
 
     public SendCorrespondenceEvent buildNewAccessCodeInviteEvent(FinremCaseDetails caseDetails,
                                                                   String authToken,

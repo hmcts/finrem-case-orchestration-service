@@ -32,7 +32,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.AUTH_TOKEN;
@@ -61,14 +60,12 @@ class ManageLipAccessSubmittedHandlerTest {
 
     @ParameterizedTest
     @CsvSource({
-        "CITIZEN_APPLICANT, FORMER_CITIZEN_APPLICANT_ONLY, MANAGE_APPLICANT_LIP_ACCESS, applicant@example.com",
-        "CITIZEN_RESPONDENT, FORMER_CITIZEN_RESPONDENT_ONLY, MANAGE_RESPONDENT_LIP_ACCESS, respondent@example.com"
+        "APPLICANT, MANAGE_APPLICANT_LIP_ACCESS",
+        "RESPONDENT, MANAGE_RESPONDENT_LIP_ACCESS"
     })
     void shouldPublishInviteEventAndReconcileAudits(
-        NotificationParty notificationParty,
-        NotificationParty formerNotificationParty,
-        EventType eventType,
-        String currentEmail
+        PaperNotificationRecipient recipient,
+        EventType eventType
     ) {
         final TestHandler handler = new TestHandler(
             finremCaseDetailsMapper,
@@ -77,8 +74,7 @@ class ManageLipAccessSubmittedHandlerTest {
             manageLipAccessCorresponder,
             citizenPinInPostService,
             correspondenceEventAuditOrchestrationService,
-            notificationParty,
-            formerNotificationParty
+            recipient
         );
 
         FinremCaseData caseData = new FinremCaseData();
@@ -88,11 +84,6 @@ class ManageLipAccessSubmittedHandlerTest {
         caseData.setRespondentAccessCodes(List.of(AccessCodeCollection.builder()
             .value(AccessCodeEntry.builder().accessCode("NEW33333").isValid(YesOrNo.YES).build())
             .build()));
-        if (NotificationParty.CITIZEN_APPLICANT.equals(notificationParty)) {
-            caseData.getContactDetailsWrapper().setApplicantEmail(currentEmail);
-        } else {
-            caseData.getContactDetailsWrapper().setRespondentEmail(currentEmail);
-        }
 
         var callbackRequest = FinremCallbackRequestFactory.from(
             CASE_ID_IN_LONG,
@@ -101,39 +92,28 @@ class ManageLipAccessSubmittedHandlerTest {
             caseData
         );
 
-        when(citizenPinInPostService.findAccessCodeForRecipient(
-            eq(caseData),
-            eq(NotificationParty.CITIZEN_APPLICANT.equals(notificationParty)
-                ? PaperNotificationRecipient.APPLICANT : PaperNotificationRecipient.RESPONDENT)
-        )).thenReturn(Optional.of("NEW12345"));
+        when(citizenPinInPostService.findAccessCodeForRecipient(caseData, recipient))
+            .thenReturn(Optional.of("NEW12345"));
 
         SendCorrespondenceEvent inviteEvent = SendCorrespondenceEvent.builder()
             .caseDetails(callbackRequest.getCaseDetails())
             .emailTemplate(EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE)
             .build();
 
-        when(manageLipAccessCorresponder.buildNewAccessCodeInviteEvent(
-            eq(callbackRequest.getCaseDetails()),
-            eq(AUTH_TOKEN),
-            eq(notificationParty),
-            anyString())
-        ).thenReturn(inviteEvent);
+        when(manageLipAccessCorresponder.buildCorrespondenceEvents(
+            callbackRequest,
+            AUTH_TOKEN,
+            recipient,
+            "NEW12345"
+        )).thenReturn(List.of(inviteEvent));
 
         handler.handle(callbackRequest, AUTH_TOKEN);
 
-        verify(manageLipAccessCorresponder).buildNewAccessCodeInviteEvent(
-            eq(callbackRequest.getCaseDetails()),
-            eq(AUTH_TOKEN),
-            eq(notificationParty),
-            anyString()
-        );
-        verify(manageLipAccessCorresponder, never()).buildEmailChangedConfirmationEvent(
-            eq(callbackRequest.getCaseDetails()),
-            eq(callbackRequest.getCaseDetailsBefore()),
-            eq(AUTH_TOKEN),
-            eq(formerNotificationParty),
-            anyString(),
-            anyString()
+        verify(manageLipAccessCorresponder).buildCorrespondenceEvents(
+            callbackRequest,
+            AUTH_TOKEN,
+            recipient,
+            "NEW12345"
         );
 
         verify(correspondenceEventAuditOrchestrationService).publishEvent(
@@ -151,15 +131,12 @@ class ManageLipAccessSubmittedHandlerTest {
 
     @ParameterizedTest
     @CsvSource({
-        "CITIZEN_APPLICANT, FORMER_CITIZEN_APPLICANT_ONLY, MANAGE_APPLICANT_LIP_ACCESS, old-applicant@example.com, new-applicant@example.com",
-        "CITIZEN_RESPONDENT, FORMER_CITIZEN_RESPONDENT_ONLY, MANAGE_RESPONDENT_LIP_ACCESS, old-respondent@example.com, new-respondent@example.com"
+        "APPLICANT, MANAGE_APPLICANT_LIP_ACCESS",
+        "RESPONDENT, MANAGE_RESPONDENT_LIP_ACCESS"
     })
     void shouldPublishInviteAndEmailChangedEventsAndReconcileAudits(
-        NotificationParty notificationParty,
-        NotificationParty formerNotificationParty,
-        EventType eventType,
-        String previousEmail,
-        String currentEmail
+        PaperNotificationRecipient recipient,
+        EventType eventType
     ) {
         final TestHandler handler = new TestHandler(
             finremCaseDetailsMapper,
@@ -168,40 +145,19 @@ class ManageLipAccessSubmittedHandlerTest {
             manageLipAccessCorresponder,
             citizenPinInPostService,
             correspondenceEventAuditOrchestrationService,
-            notificationParty,
-            formerNotificationParty
+            recipient
         );
 
-        FinremCaseData beforeData = new FinremCaseData();
         FinremCaseData caseData = new FinremCaseData();
-
-        if (NotificationParty.CITIZEN_APPLICANT.equals(notificationParty)) {
-            beforeData.getContactDetailsWrapper().setApplicantEmail(previousEmail);
-            caseData.getContactDetailsWrapper().setApplicantEmail(currentEmail);
-            caseData.setApplicantAccessCodes(List.of(AccessCodeCollection.builder()
-                .value(AccessCodeEntry.builder().accessCode("NEW22222").isValid(YesOrNo.YES).build())
-                .build()));
-        } else {
-            beforeData.getContactDetailsWrapper().setRespondentEmail(previousEmail);
-            caseData.getContactDetailsWrapper().setRespondentEmail(currentEmail);
-            caseData.setRespondentAccessCodes(List.of(AccessCodeCollection.builder()
-                .value(AccessCodeEntry.builder().accessCode("NEW33333").isValid(YesOrNo.YES).build())
-                .build()));
-        }
-
         var callbackRequest = FinremCallbackRequestFactory.from(
             CASE_ID_IN_LONG,
             CaseType.CONTESTED,
             eventType,
-            caseData,
-            beforeData
+            caseData
         );
 
-        when(citizenPinInPostService.findAccessCodeForRecipient(
-            eq(caseData),
-            eq(NotificationParty.CITIZEN_APPLICANT.equals(notificationParty)
-                ? PaperNotificationRecipient.APPLICANT : PaperNotificationRecipient.RESPONDENT)
-        )).thenReturn(Optional.of("NEW12345"));
+        when(citizenPinInPostService.findAccessCodeForRecipient(caseData, recipient))
+            .thenReturn(Optional.of("NEW12345"));
 
         SendCorrespondenceEvent inviteEvent = SendCorrespondenceEvent.builder()
             .caseDetails(callbackRequest.getCaseDetails())
@@ -214,21 +170,12 @@ class ManageLipAccessSubmittedHandlerTest {
             .emailTemplate(EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION)
             .build();
 
-        when(manageLipAccessCorresponder.buildNewAccessCodeInviteEvent(
-            eq(callbackRequest.getCaseDetails()),
-            eq(AUTH_TOKEN),
-            eq(notificationParty),
-            anyString())
-        ).thenReturn(inviteEvent);
-
-        when(manageLipAccessCorresponder.buildEmailChangedConfirmationEvent(
-            eq(callbackRequest.getCaseDetails()),
-            eq(callbackRequest.getCaseDetailsBefore()),
-            eq(AUTH_TOKEN),
-            eq(formerNotificationParty),
-            eq(previousEmail),
-            eq(currentEmail)
-        )).thenReturn(oldEmailEvent);
+        when(manageLipAccessCorresponder.buildCorrespondenceEvents(
+            callbackRequest,
+            AUTH_TOKEN,
+            recipient,
+            "NEW12345"
+        )).thenReturn(List.of(oldEmailEvent, inviteEvent));
 
         handler.handle(callbackRequest, AUTH_TOKEN);
 
@@ -253,15 +200,13 @@ class ManageLipAccessSubmittedHandlerTest {
 
     @ParameterizedTest
     @CsvSource({
-        "CITIZEN_APPLICANT, FORMER_CITIZEN_APPLICANT_ONLY, MANAGE_APPLICANT_LIP_ACCESS, applicant@example.com, citizen applicant",
-        "CITIZEN_RESPONDENT, FORMER_CITIZEN_RESPONDENT_ONLY, MANAGE_RESPONDENT_LIP_ACCESS, respondent@example.com, citizen respondent"
+        "APPLICANT, CITIZEN_APPLICANT, MANAGE_APPLICANT_LIP_ACCESS",
+        "RESPONDENT, CITIZEN_RESPONDENT, MANAGE_RESPONDENT_LIP_ACCESS"
     })
     void shouldPopulateConfirmationErrorWhenPublishEventFails(
+        PaperNotificationRecipient recipient,
         NotificationParty notificationParty,
-        NotificationParty formerNotificationParty,
-        EventType eventType,
-        String currentEmail,
-        String expectedPartyDescription
+        EventType eventType
     ) {
         final TestHandler handler = new TestHandler(
             finremCaseDetailsMapper,
@@ -270,17 +215,10 @@ class ManageLipAccessSubmittedHandlerTest {
             manageLipAccessCorresponder,
             citizenPinInPostService,
             correspondenceEventAuditOrchestrationService,
-            notificationParty,
-            formerNotificationParty
+            recipient
         );
 
         FinremCaseData caseData = new FinremCaseData();
-        if (NotificationParty.CITIZEN_APPLICANT.equals(notificationParty)) {
-            caseData.getContactDetailsWrapper().setApplicantEmail(currentEmail);
-        } else {
-            caseData.getContactDetailsWrapper().setRespondentEmail(currentEmail);
-        }
-
         var callbackRequest = FinremCallbackRequestFactory.from(
             CASE_ID_IN_LONG,
             CaseType.CONTESTED,
@@ -288,11 +226,8 @@ class ManageLipAccessSubmittedHandlerTest {
             caseData
         );
 
-        when(citizenPinInPostService.findAccessCodeForRecipient(
-            eq(caseData),
-            eq(NotificationParty.CITIZEN_APPLICANT.equals(notificationParty)
-                ? PaperNotificationRecipient.APPLICANT : PaperNotificationRecipient.RESPONDENT)
-        )).thenReturn(Optional.of("NEW12345"));
+        when(citizenPinInPostService.findAccessCodeForRecipient(caseData, recipient))
+            .thenReturn(Optional.of("NEW12345"));
 
         SendCorrespondenceEvent inviteEvent = SendCorrespondenceEvent.builder()
             .caseDetails(callbackRequest.getCaseDetails())
@@ -300,12 +235,12 @@ class ManageLipAccessSubmittedHandlerTest {
             .notificationParties(List.of(notificationParty))
             .build();
 
-        when(manageLipAccessCorresponder.buildNewAccessCodeInviteEvent(
-            eq(callbackRequest.getCaseDetails()),
-            eq(AUTH_TOKEN),
-            eq(notificationParty),
-            anyString())
-        ).thenReturn(inviteEvent);
+        when(manageLipAccessCorresponder.buildCorrespondenceEvents(
+            callbackRequest,
+            AUTH_TOKEN,
+            recipient,
+            "NEW12345"
+        )).thenReturn(List.of(inviteEvent));
 
         doAnswer(invocation -> {
             Runnable onFailure = invocation.getArgument(2);
@@ -329,8 +264,7 @@ class ManageLipAccessSubmittedHandlerTest {
 
     private static final class TestHandler extends ManageLipAccessSubmittedHandler {
 
-        private final NotificationParty notificationParty;
-        private final NotificationParty formerNotificationParty;
+        private final PaperNotificationRecipient recipient;
 
         private TestHandler(
             FinremCaseDetailsMapper finremCaseDetailsMapper,
@@ -339,8 +273,7 @@ class ManageLipAccessSubmittedHandlerTest {
             ManageLipAccessCorresponder manageLipAccessCorresponder,
             CitizenPinInPostService citizenPinInPostService,
             CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService,
-            NotificationParty notificationParty,
-            NotificationParty formerNotificationParty
+            PaperNotificationRecipient recipient
         ) {
             super(
                 finremCaseDetailsMapper,
@@ -350,8 +283,7 @@ class ManageLipAccessSubmittedHandlerTest {
                 citizenPinInPostService,
                 correspondenceEventAuditOrchestrationService
             );
-            this.notificationParty = notificationParty;
-            this.formerNotificationParty = formerNotificationParty;
+            this.recipient = recipient;
         }
 
         @Override
@@ -360,27 +292,8 @@ class ManageLipAccessSubmittedHandlerTest {
         }
 
         @Override
-        protected NotificationParty notificationParty() {
-            return notificationParty;
-        }
-
-        @Override
-        protected NotificationParty formerNotificationParty() {
-            return formerNotificationParty;
-        }
-
-        @Override
         protected PaperNotificationRecipient paperNotificationRecipient() {
-            return NotificationParty.CITIZEN_APPLICANT.equals(notificationParty)
-                ? PaperNotificationRecipient.APPLICANT
-                : PaperNotificationRecipient.RESPONDENT;
-        }
-
-        @Override
-        protected String getRecipientEmail(FinremCaseData caseData) {
-            return NotificationParty.CITIZEN_APPLICANT.equals(notificationParty)
-                ? caseData.getContactDetailsWrapper().getApplicantEmail()
-                : caseData.getContactDetailsWrapper().getRespondentEmail();
+            return recipient;
         }
     }
 }

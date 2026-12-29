@@ -5,7 +5,6 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.helper.DocumentHelper.PaperN
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citizen.ManageLipAccessCorresponder;
 
@@ -22,16 +21,6 @@ public class ManageApplicantLipAccessAboutToSubmitHandler extends ManageLipAcces
     @Override
     protected EventType handledEventType() {
         return EventType.MANAGE_APPLICANT_LIP_ACCESS;
-    }
-
-    @Override
-    protected NotificationParty notificationParty() {
-        return NotificationParty.CITIZEN_APPLICANT;
-    }
-
-    @Override
-    protected NotificationParty formerNotificationParty() {
-        return NotificationParty.FORMER_CITIZEN_APPLICANT_ONLY;
     }
 
     @Override

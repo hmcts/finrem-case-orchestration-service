@@ -9,7 +9,6 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremSubmittedCallb
 import uk.gov.hmcts.reform.finrem.caseorchestration.helper.DocumentHelper.PaperNotificationRecipient;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.citizenui.CitizenPinInPostService;
@@ -45,8 +44,18 @@ public abstract class ManageLipAccessSubmittedHandler extends FinremSubmittedCal
                                                                                String userAuthorisation) {
         log.info(CallbackHandlerLogger.submitted(callbackRequest));
 
-        List<SendCorrespondenceEvent> correspondenceEvents =
-            buildCorrespondenceEvents(callbackRequest, userAuthorisation);
+        String accessCode = citizenPinInPostService
+            .findAccessCodeForRecipient(callbackRequest.getFinremCaseData(), paperNotificationRecipient())
+            .orElse(null);
+        if (StringUtils.isBlank(accessCode)) {
+            log.warn("{} - No valid LiP access code found for {} during submitted callback.",
+                callbackRequest.getCaseDetails().getCaseIdAsString(),
+                paperNotificationRecipient());
+        }
+
+        List<SendCorrespondenceEvent> correspondenceEvents = manageLipAccessCorresponder.buildCorrespondenceEvents(
+            callbackRequest, userAuthorisation, paperNotificationRecipient(), accessCode
+        );
 
         if (correspondenceEvents.isEmpty()) {
             return submittedResponse();
@@ -94,55 +103,6 @@ public abstract class ManageLipAccessSubmittedHandler extends FinremSubmittedCal
             .formatted(notificationType);
     }
 
-    private List<SendCorrespondenceEvent> buildCorrespondenceEvents(FinremCallbackRequest callbackRequest,
-                                                                     String userAuthorisation) {
-        FinremCaseData caseData = callbackRequest.getFinremCaseData();
-        String accessCode = citizenPinInPostService
-            .findAccessCodeForRecipient(caseData, paperNotificationRecipient())
-            .orElse(null);
-        if (StringUtils.isBlank(accessCode)) {
-            log.warn("{} - No valid LiP access code found for party {} during submitted callback.",
-                callbackRequest.getCaseDetails().getCaseIdAsString(),
-                notificationParty().getRole());
-        }
-
-        String currentEmail = getRecipientEmail(caseData);
-        FinremCaseData previousCaseData = callbackRequest.getFinremCaseDataBefore();
-        String previousEmail = previousCaseData == null ? null : getRecipientEmail(previousCaseData);
-
-        List<SendCorrespondenceEvent> events = new ArrayList<>();
-        if (hasEmailChanged(previousEmail, currentEmail)) {
-            events.add(manageLipAccessCorresponder.buildEmailChangedConfirmationEvent(
-                callbackRequest.getCaseDetails(),
-                callbackRequest.getCaseDetailsBefore(),
-                userAuthorisation,
-                formerNotificationParty(),
-                previousEmail,
-                currentEmail
-            ));
-        }
-
-        events.add(manageLipAccessCorresponder.buildNewAccessCodeInviteEvent(
-            callbackRequest.getCaseDetails(),
-            userAuthorisation,
-            notificationParty(),
-            accessCode
-        ));
-
-        return events;
-    }
-
-    private boolean hasEmailChanged(String previousEmail, String currentEmail) {
-        return StringUtils.isNotBlank(previousEmail)
-            && !StringUtils.equalsIgnoreCase(previousEmail.trim(), StringUtils.trimToEmpty(currentEmail));
-    }
-
-    protected abstract NotificationParty notificationParty();
-
-    protected abstract NotificationParty formerNotificationParty();
-
     protected abstract PaperNotificationRecipient paperNotificationRecipient();
-
-    protected abstract String getRecipientEmail(FinremCaseData caseData);
 }
 

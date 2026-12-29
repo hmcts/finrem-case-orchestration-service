@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.finrem.caseorchestration.FinremCallbackRequestFactory;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
+import uk.gov.hmcts.reform.finrem.caseorchestration.helper.DocumentHelper.PaperNotificationRecipient;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.AccessCodeCollection;
@@ -15,7 +16,6 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.AccessCodeEntry;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.YesOrNo;
-import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citizen.ManageLipAccessCorresponder;
@@ -90,12 +90,12 @@ class ManageApplicantLipAccessAboutToSubmitHandlerTest {
             .caseDetails(callbackRequest.getCaseDetails())
             .build();
 
-        when(manageLipAccessCorresponder.buildNewAccessCodeInviteEvent(
-            eq(callbackRequest.getCaseDetails()),
+        when(manageLipAccessCorresponder.buildCorrespondenceEvents(
+            eq(callbackRequest),
             eq(AUTH_TOKEN),
-            eq(NotificationParty.CITIZEN_APPLICANT),
+            eq(PaperNotificationRecipient.APPLICANT),
             anyString())
-        ).thenReturn(event);
+        ).thenReturn(List.of(event));
 
         var response = handler.handle(callbackRequest, AUTH_TOKEN);
 
@@ -109,10 +109,10 @@ class ManageApplicantLipAccessAboutToSubmitHandlerTest {
 
         ArgumentCaptor<String> accessCodeCaptor = ArgumentCaptor.forClass(String.class);
 
-        verify(manageLipAccessCorresponder).buildNewAccessCodeInviteEvent(
-            eq(callbackRequest.getCaseDetails()),
+        verify(manageLipAccessCorresponder).buildCorrespondenceEvents(
+            eq(callbackRequest),
             eq(AUTH_TOKEN),
-            eq(NotificationParty.CITIZEN_APPLICANT),
+            eq(PaperNotificationRecipient.APPLICANT),
             accessCodeCaptor.capture()
         );
 
@@ -128,7 +128,7 @@ class ManageApplicantLipAccessAboutToSubmitHandlerTest {
     }
 
     @Test
-    void shouldCreateOldEmailNotificationWhenApplicantEmailChanges() {
+    void shouldCreatePendingAuditsForAllCorrespondenceEventsReturnedByCorresponder() {
         FinremCaseData beforeData = FinremCaseData.builder().build();
         beforeData.getContactDetailsWrapper().setApplicantEmail("old-applicant@example.com");
 
@@ -146,21 +146,12 @@ class ManageApplicantLipAccessAboutToSubmitHandlerTest {
         SendCorrespondenceEvent inviteEvent = SendCorrespondenceEvent.builder().build();
         SendCorrespondenceEvent oldEmailEvent = SendCorrespondenceEvent.builder().build();
 
-        when(manageLipAccessCorresponder.buildNewAccessCodeInviteEvent(
-            eq(callbackRequest.getCaseDetails()),
+        when(manageLipAccessCorresponder.buildCorrespondenceEvents(
+            eq(callbackRequest),
             eq(AUTH_TOKEN),
-            eq(NotificationParty.CITIZEN_APPLICANT),
+            eq(PaperNotificationRecipient.APPLICANT),
             anyString())
-        ).thenReturn(inviteEvent);
-
-        when(manageLipAccessCorresponder.buildEmailChangedConfirmationEvent(
-            eq(callbackRequest.getCaseDetails()),
-            eq(callbackRequest.getCaseDetailsBefore()),
-            eq(AUTH_TOKEN),
-            eq(NotificationParty.FORMER_CITIZEN_APPLICANT_ONLY),
-            eq("old-applicant@example.com"),
-            eq("new-applicant@example.com")
-        )).thenReturn(oldEmailEvent);
+        ).thenReturn(List.of(oldEmailEvent, inviteEvent));
 
         var response = handler.handle(callbackRequest, AUTH_TOKEN);
 
