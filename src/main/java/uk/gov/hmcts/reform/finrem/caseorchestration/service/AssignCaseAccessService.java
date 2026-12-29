@@ -196,20 +196,15 @@ public class AssignCaseAccessService {
             return null;
         }
 
-        if (caseAssignments.size() > 1) {
-            throw new IllegalStateException(
-                String.format("Multiple %s roles found for case ID: %s", roleToRevoke, caseIdInString));
-        }
+        List<CaseAssignmentUserRole> usersToRemove = getUsersToRemove(caseAssignments, allRoles, roleToRevoke);
 
-        Optional<CaseAssignmentUserRole> userToRemove = getUserToRemove(caseAssignments, allRoles, roleToRevoke);
-
-        if (userToRemove.isEmpty()) {
+        if (usersToRemove.isEmpty()) {
             log.info("No {} role found for Case ID: {}", roleToRevoke, caseIdInString);
             return null;
         }
 
         log.info("Attempting to revoke {} role for case {}", roleToRevoke, caseIdInString);
-        return revokeRole(caseIdInString, userToRemove.get().getUserId(), roleToRevoke);
+        return revokeRoles(caseIdInString, usersToRemove, roleToRevoke);
     }
 
     public boolean isCreatorRoleActiveOnCase(CaseDetails caseDetails) {
@@ -259,11 +254,11 @@ public class AssignCaseAccessService {
             .toList();
     }
 
-    private Optional<CaseAssignmentUserRole> getUserToRemove(List<CaseAssignmentUserRole> caseAssignments,
-                                                             List<CaseAssignmentUserRole> allRoles,
-                                                             String roleToRevoke) {
+    private List<CaseAssignmentUserRole> getUsersToRemove(List<CaseAssignmentUserRole> caseAssignments,
+                                                          List<CaseAssignmentUserRole> allRoles,
+                                                          String roleToRevoke) {
         if (!CREATOR_ROLE.equalsIgnoreCase(roleToRevoke)) {
-            return Optional.of(caseAssignments.getFirst());
+            return caseAssignments;
         }
 
         final Predicate<CaseAssignmentUserRole> creatorWasApplicantSolicitor = solicitorRole ->
@@ -272,13 +267,16 @@ public class AssignCaseAccessService {
 
         return allRoles.stream()
             .filter(creatorWasApplicantSolicitor)
-            .findFirst();
+            .toList();
     }
 
-    private CaseAssignmentUserRolesResponse revokeRole(String caseId, String userId, String roleToRevoke) {
+    private CaseAssignmentUserRolesResponse revokeRoles(String caseId,
+                                                        List<CaseAssignmentUserRole> usersToRemove,
+                                                        String roleToRevoke) {
 
         CaseAssignmentUserRolesRequest revokeAccessRequest = CaseAssignmentUserRolesRequest.builder()
-            .caseAssignmentUserRolesWithOrganisation(buildRevokeAccessRequest(caseId, userId, roleToRevoke)).build();
+            .caseAssignmentUserRolesWithOrganisation(buildRevokeAccessRequest(caseId, usersToRemove, roleToRevoke))
+            .build();
 
         CaseAssignmentUserRolesResponse response = caseDataApi.removeCaseUserRoles(
             systemUserService.getSysUserToken(),
@@ -290,13 +288,15 @@ public class AssignCaseAccessService {
     }
 
     private List<CaseAssignmentUserRoleWithOrganisation> buildRevokeAccessRequest(String caseId,
-                                                                                  String userId,
+                                                                                  List<CaseAssignmentUserRole> usersToRemove,
                                                                                   String roleToRevoke) {
-        return List.of(CaseAssignmentUserRoleWithOrganisation.builder()
-            .caseDataId(caseId)
-            .caseRole(roleToRevoke)
-            .userId(userId)
-            .build());
+        return usersToRemove.stream()
+            .map(user -> CaseAssignmentUserRoleWithOrganisation.builder()
+                .caseDataId(caseId)
+                .caseRole(roleToRevoke)
+                .userId(user.getUserId())
+                .build())
+            .toList();
     }
 
     public String getActiveUserCaseRole(final String caseId, final String userAuthorisation) {

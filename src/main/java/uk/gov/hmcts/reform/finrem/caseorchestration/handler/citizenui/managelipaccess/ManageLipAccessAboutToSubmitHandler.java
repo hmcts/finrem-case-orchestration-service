@@ -55,10 +55,10 @@ public abstract class ManageLipAccessAboutToSubmitHandler extends FinremAboutToS
         }
 
         String newAccessCode = AccessCodeGenerator.regenerateAccessCode(caseData, paperNotificationRecipient());
+
         List<SendCorrespondenceEvent> events = manageLipAccessCorresponder.buildCorrespondenceEvents(
             callbackRequest, userAuthorisation, paperNotificationRecipient(), newAccessCode
         );
-
         correspondenceEventAuditOrchestrationService.createPendingAudits(events, handledEventType());
 
         return response(caseData);

@@ -244,6 +244,48 @@ public class AssignCaseAccessServiceTest extends BaseServiceTest {
     }
 
     @Test
+    public void shouldRevokeAllMatchingRolesWhenMultiplePresent() throws JsonProcessingException {
+        when(systemUserService.getSysUserToken()).thenReturn(TEST_S2S_TOKEN);
+
+        CaseAssignmentUserRolesResource multipleApplicantRoles = CaseAssignmentUserRolesResource.builder()
+            .caseAssignmentUserRoles(List.of(
+                CaseAssignmentUserRole.builder()
+                    .userId("user-1")
+                    .caseRole(CaseRole.CITIZEN_APPLICANT.getCcdCode())
+                    .build(),
+                CaseAssignmentUserRole.builder()
+                    .userId("user-2")
+                    .caseRole(CaseRole.CITIZEN_APPLICANT.getCcdCode())
+                    .build()
+            ))
+            .build();
+
+        caseDataApi.stubFor(get(urlEqualTo("/case-users?case_ids=123"))
+            .willReturn(aResponse()
+                .withStatus(HttpStatus.OK.value())
+                .withHeader(CONTENT_TYPE, APPLICATION_JSON_VALUE)
+                .withBody(mapper.writeValueAsString(multipleApplicantRoles))));
+
+        caseDataApi.stubFor(delete(urlEqualTo("/case-users"))
+            .willReturn(aResponse()
+                .withStatus(HttpStatus.OK.value())
+                .withHeader(CONTENT_TYPE, APPLICATION_JSON_VALUE)
+                .withBody(mapper.writeValueAsString(CaseAssignmentUserRolesResponse.builder()
+                    .statusMessage("Success")
+                    .build()))));
+
+        CaseAssignmentUserRolesResponse response = assignCaseAccessService.findAndRevokeRole(
+            "123",
+            CaseRole.CITIZEN_APPLICANT.getCcdCode()
+        );
+
+        assertThat(response.getStatusMessage()).isEqualTo("Success");
+        caseDataApi.verify(deleteRequestedFor(urlEqualTo("/case-users"))
+            .withRequestBody(WireMock.matchingJsonPath("$.case_users[0].user_id", WireMock.equalTo("user-1")))
+            .withRequestBody(WireMock.matchingJsonPath("$.case_users[1].user_id", WireMock.equalTo("user-2"))));
+    }
+
+    @Test
     public void givenValidRequest_whenAddCaseRolesForUser_thenAddRoles() throws JsonProcessingException {
         final CaseUser caseUser = CaseUser.builder().caseRoles(Set.of(APPLICANT_BARRISTER_ROLE)).userId(TEST_USER_ID).build();
         caseDataApi.stubFor(put(urlEqualTo("/cases/" + CASE_ID + "/users/" + TEST_USER_ID))
