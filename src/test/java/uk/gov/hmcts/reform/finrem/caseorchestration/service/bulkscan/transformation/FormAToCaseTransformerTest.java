@@ -7,8 +7,9 @@ import uk.gov.hmcts.reform.bsp.common.model.shared.in.InputScannedDocUrl;
 import uk.gov.hmcts.reform.bsp.common.model.shared.in.OcrDataField;
 import uk.gov.hmcts.reform.bsp.common.service.transformation.BulkScanFormTransformer;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseDocument;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.ChildInfo;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.ChildrenInfo;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.ComplexTypeCollection;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.Gender;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.ScannedD81Document;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.ScannedDocumentType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.TypedCaseDocument;
@@ -16,6 +17,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.service.bulkscan.OcrFieldNam
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.bulkscan.transformation.mappers.ContactDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.bulkscan.transformation.mappers.ContactDetailsMapperTest;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -658,25 +660,26 @@ public class FormAToCaseTransformerTest {
     }
 
     private void assertGivenChildrenInfo(Map<String, Object> transformedCaseData) {
-        ComplexTypeCollection<ChildInfo> children = (ComplexTypeCollection<ChildInfo>) transformedCaseData.get("childrenInfo");
+        ComplexTypeCollection<ChildrenInfo> children = (ComplexTypeCollection<ChildrenInfo>) transformedCaseData.get("childrenInfo");
 
-        assertChild(children.getItem(0), asList("Johny Bravo", "2000-03-12", "Male", "son", "SON", "New Zeeland"));
-        assertChild(children.getItem(1), asList("Anne Shirley", "1895-03-12", "Female", "daughter", "Daughter", "Canada"));
+        assertChild(children.getItem(0), "Johny Bravo", LocalDate.of(2000, 3, 12), Gender.MALE, "son", "SON", "New Zeeland");
+        assertChild(children.getItem(1), "Anne Shirley", LocalDate.of(1895, 3, 12), Gender.FEMALE, "daughter", "Daughter", "Canada");
     }
 
     private void assertNotGivenChildrenInfo(Map<String, Object> transformedCaseData) {
-        ComplexTypeCollection<ChildInfo> children = (ComplexTypeCollection<ChildInfo>) transformedCaseData.get("childrenInfo");
+        ComplexTypeCollection<ChildrenInfo> children = (ComplexTypeCollection<ChildrenInfo>) transformedCaseData.get("childrenInfo");
 
-        assertChild(children.getItem(0), asList("Bilbo Baggins", "2000-03-12", "notGiven", "son", "SON", "New Zeeland"));
-        assertChild(children.getItem(1), asList("Frodo Baggins", "1895-03-12", "notGiven", "daughter", "Daughter", "The Shire"));
+        assertChild(children.getItem(0), "Bilbo Baggins", LocalDate.of(2000, 3, 12), Gender.NOT_GIVEN, "son", "SON", "New Zeeland");
+        assertChild(children.getItem(1), "Frodo Baggins", LocalDate.of(1895, 3, 12), Gender.NOT_GIVEN, "daughter", "Daughter", "The Shire");
     }
 
-    private void assertChild(ChildInfo child, List<String> values) {
-        assertThat(child.getName(), is(values.get(0)));
-        assertThat(child.getDateOfBirth(), is(values.get(1)));
-        assertThat(child.getGender(), is(values.get(2)));
-        assertThat(child.getRelationshipToApplicant(), is(values.get(3)));
-        assertThat(child.getRelationshipToRespondent(), is(values.get(4)));
-        assertThat(child.getCountryOfResidence(), is(values.get(5)));
+    private void assertChild(ChildrenInfo child, String name, LocalDate dateOfBirth, Gender gender,
+                             String relationshipToApplicant, String relationshipToRespondent, String countryOfResidence) {
+        assertThat(child.getName(), is(name));
+        assertThat(child.getDateOfBirth(), is(dateOfBirth));
+        assertThat(child.getGender(), is(gender));
+        assertThat(child.getRelationshipToApplicant(), is(relationshipToApplicant));
+        assertThat(child.getRelationshipToRespondent(), is(relationshipToRespondent));
+        assertThat(child.getCountryOfResidence(), is(countryOfResidence));
     }
 }

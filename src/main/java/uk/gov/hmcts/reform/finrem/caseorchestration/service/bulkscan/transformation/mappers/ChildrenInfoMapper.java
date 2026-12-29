@@ -4,11 +4,15 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import uk.gov.hmcts.reform.bsp.common.model.shared.in.OcrDataField;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.ChildInfo;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.ChildrenInfo;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.ComplexTypeCollection;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.Gender;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import static uk.gov.hmcts.reform.bsp.common.mapper.GenericMapper.getValueFromOcrDataFields;
 import static uk.gov.hmcts.reform.bsp.common.utils.BulkScanCommonHelper.transformFormDateIntoCcdDate;
@@ -23,10 +27,13 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.service.bulkscan.tran
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ChildrenInfoMapper {
 
+    // XBP currently always include child info for 2 children, with/without empty values
+    private static final int MAX_CHILDREN = 2;
+
     public static void applyMappings(List<OcrDataField> ocrDataFields, Map<String, Object> modifiedMap) {
-        ComplexTypeCollection<ChildInfo> children = new ComplexTypeCollection<>();
-        for (int i = 1; isChildInfoPopulated(i, ocrDataFields); i++) {
-            children.addItem(mapChild(i, ocrDataFields));
+        ComplexTypeCollection<ChildrenInfo> children = new ComplexTypeCollection<>();
+        for (int i = 1; i <= MAX_CHILDREN; i++) {
+            mapChild(i, ocrDataFields).ifPresent(children::addItem);
         }
 
         if (!children.isEmpty()) {
@@ -34,29 +41,29 @@ public class ChildrenInfoMapper {
         }
     }
 
-    private static boolean isChildInfoPopulated(int i, List<OcrDataField> ocrDataFields) {
-        return ocrDataFields.stream().anyMatch(item -> item.getName().equalsIgnoreCase(NAME_OF_CHILD + i));
-    }
-
-    private static ChildInfo mapChild(int index, List<OcrDataField> ocrDataFields) {
-
+    private static Optional<ChildrenInfo> mapChild(int index, List<OcrDataField> ocrDataFields) {
+        String name = getValueOrEmptyString(index, ocrDataFields, NAME_OF_CHILD);
         String childsDob = getValueOrEmptyString(index, ocrDataFields, DOB);
-        String dob = "";
-        // Only map childs DOB if it is present
-        if (StringUtils.isNotBlank(childsDob)) {
-            dob = transformFormDateIntoCcdDate("childInfo" + index + ".dateOfBirth", childsDob);
+        String gender = getValueOrEmptyString(index, ocrDataFields, GENDER);
+        String relationshipToApplicant = getValueOrEmptyString(index, ocrDataFields, RELATION_TO_APPLICANT);
+        String relationshipToRespondent = getValueOrEmptyString(index, ocrDataFields, RELATION_TO_RESPONDENT);
+        String country = getValueOrEmptyString(index, ocrDataFields, COUNTRY);
+
+        if (Stream.of(name, childsDob, gender, relationshipToApplicant, relationshipToRespondent, country)
+            .allMatch(StringUtils::isBlank)) {
+            return Optional.empty();
         }
 
-        String gender = getValueOrEmptyString(index, ocrDataFields, GENDER);
-
-        return ChildInfo.builder()
-            .name(getValueOrEmptyString(index, ocrDataFields, NAME_OF_CHILD))
-            .dateOfBirth(dob)
-            .gender(StringUtils.isNotBlank(gender) ? gender : NOT_GIVEN.getValue())
-            .relationshipToApplicant(getValueOrEmptyString(index, ocrDataFields, RELATION_TO_APPLICANT))
-            .relationshipToRespondent(getValueOrEmptyString(index, ocrDataFields, RELATION_TO_RESPONDENT))
-            .countryOfResidence(getValueOrEmptyString(index, ocrDataFields, COUNTRY))
-            .build();
+        return Optional.of(ChildrenInfo.builder()
+            .name(name)
+            .dateOfBirth(StringUtils.isNotBlank(childsDob)
+                ? LocalDate.parse(transformFormDateIntoCcdDate("childInfo" + index + ".dateOfBirth", childsDob))
+                : null)
+            .gender(StringUtils.isNotBlank(gender) ? Gender.forValue(gender) : NOT_GIVEN)
+            .relationshipToApplicant(relationshipToApplicant)
+            .relationshipToRespondent(relationshipToRespondent)
+            .countryOfResidence(country)
+            .build());
     }
 
     private static String getValueOrEmptyString(int index, List<OcrDataField> ocrDataFields, String fieldPrefix) {

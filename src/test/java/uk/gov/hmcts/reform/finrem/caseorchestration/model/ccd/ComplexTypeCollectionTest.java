@@ -18,7 +18,7 @@ public class ComplexTypeCollectionTest {
     @Rule
     public ExpectedException expectedException = none();
 
-    private ComplexTypeCollection<ChildInfo> complexTypeCollection;
+    private ComplexTypeCollection<ChildrenInfo> complexTypeCollection;
 
     @Before
     public void setUp() {
@@ -32,7 +32,7 @@ public class ComplexTypeCollectionTest {
 
     @Test
     public void addChildShouldGetAValidObject() {
-        complexTypeCollection.addItem(ChildInfo.builder().name("John").build());
+        complexTypeCollection.addItem(ChildrenInfo.builder().name("John").build());
 
         assertThat(complexTypeCollection.size(), is(1));
         assertThat(complexTypeCollection.getItem(0).getName(), is("John"));
@@ -40,12 +40,12 @@ public class ComplexTypeCollectionTest {
 
     @Test
     public void shouldInstantiateCollectionWithExistingList() {
-        List<ChildInfo> childInfoList = new ArrayList<>();
-        childInfoList.add(ChildInfo.builder().name("Vera").build());
-        childInfoList.add(ChildInfo.builder().name("Chuck").build());
-        childInfoList.add(ChildInfo.builder().name("Dave").build());
+        List<ChildrenInfo> childInfoList = new ArrayList<>();
+        childInfoList.add(ChildrenInfo.builder().name("Vera").build());
+        childInfoList.add(ChildrenInfo.builder().name("Chuck").build());
+        childInfoList.add(ChildrenInfo.builder().name("Dave").build());
 
-        ComplexTypeCollection<ChildInfo> collection = new ComplexTypeCollection<>(childInfoList);
+        ComplexTypeCollection<ChildrenInfo> collection = new ComplexTypeCollection<>(childInfoList);
 
         assertThat(collection.size(), is(childInfoList.size()));
         assertThat(collection.getItem(0), equalTo(childInfoList.get(0)));
@@ -55,7 +55,7 @@ public class ComplexTypeCollectionTest {
 
     @Test
     public void addChildCanAddTheSameObjectManyTimes() {
-        ChildInfo child = ChildInfo.builder().name("Adam").build();
+        ChildrenInfo child = ChildrenInfo.builder().name("Adam").build();
 
         complexTypeCollection.addItem(child);
         complexTypeCollection.addItem(child);
@@ -68,9 +68,9 @@ public class ComplexTypeCollectionTest {
 
     @Test
     public void addChildAddsObjectsInOrder() {
-        complexTypeCollection.addItem(ChildInfo.builder().name("Steven").build());
-        complexTypeCollection.addItem(ChildInfo.builder().name("George").build());
-        complexTypeCollection.addItem(ChildInfo.builder().name("Michael").build());
+        complexTypeCollection.addItem(ChildrenInfo.builder().name("Steven").build());
+        complexTypeCollection.addItem(ChildrenInfo.builder().name("George").build());
+        complexTypeCollection.addItem(ChildrenInfo.builder().name("Michael").build());
 
         assertThat(complexTypeCollection.size(), is(3));
         assertThat(complexTypeCollection.getItem(0).getName(), is("Steven"));
