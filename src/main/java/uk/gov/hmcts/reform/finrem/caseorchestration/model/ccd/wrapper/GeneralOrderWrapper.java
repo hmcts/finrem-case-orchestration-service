@@ -9,6 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.TemporaryField;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseDocument;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.ContestedGeneralOrderCollection;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.GeneralOrderAddressTo;
@@ -36,6 +37,7 @@ public class GeneralOrderWrapper implements HasCaseDocument {
     private String generalOrderRecitals;
     private String generalOrderJudgeName;
     private CaseDocument generalOrderLatestDocument;
+    @TemporaryField
     private CaseDocument generalOrderPreviewDocument;
     private List<ContestedGeneralOrderCollection> generalOrders;
     private List<ContestedGeneralOrderCollection> generalOrdersConsent;
