@@ -16,7 +16,7 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.Callback
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType.GENERAL_ORDER;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CONSENTED;
 
-@Service
+@Service("consentedCreateGeneralOrderAboutToStartHandler")
 @Slf4j
 public class CreateGeneralOrderAboutToStartHandler extends AbstractCreateGeneralOrderAboutToStartHandler {
 

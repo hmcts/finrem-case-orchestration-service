@@ -17,7 +17,7 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType.GENER
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType.GENERAL_ORDER_CONSENT_IN_CONTESTED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CONTESTED;
 
-@Service
+@Service("contestedCreateGeneralOrderAboutToStartHandler")
 @Slf4j
 public class CreateGeneralOrderAboutToStartHandler extends AbstractCreateGeneralOrderAboutToStartHandler {
 
