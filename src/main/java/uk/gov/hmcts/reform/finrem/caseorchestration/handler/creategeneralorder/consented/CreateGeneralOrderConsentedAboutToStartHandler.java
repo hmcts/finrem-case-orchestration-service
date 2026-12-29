@@ -1,17 +1,13 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.consented;
 
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
-import uk.gov.hmcts.reform.finrem.caseorchestration.controllers.GenericAboutToStartOrSubmitCallbackResponse;
-import uk.gov.hmcts.reform.finrem.caseorchestration.handler.CallbackHandlerLogger;
-import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.AbstractCreateGeneralOrderAboutToStartHandler;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralOrderWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.IdamService;
 
 import java.time.Clock;
@@ -30,19 +26,12 @@ public class CreateGeneralOrderConsentedAboutToStartHandler extends AbstractCrea
     }
 
     @Override
-    public boolean canHandle(CallbackType callbackType, CaseType caseType, EventType eventType) {
-        return ABOUT_TO_START.equals(callbackType) && CONSENTED.equals(caseType) && GENERAL_ORDER.equals(eventType);
+    protected Logger getLogger() {
+        return log;
     }
 
     @Override
-    public GenericAboutToStartOrSubmitCallbackResponse<FinremCaseData> handle(
-        FinremCallbackRequest callbackRequest, String userAuthorisation) {
-        log.info(CallbackHandlerLogger.aboutToStart(callbackRequest));
-
-        FinremCaseData caseData = callbackRequest.getFinremCaseData();
-        GeneralOrderWrapper generalOrderWrapper = caseData.getGeneralOrderWrapper();
-        initGeneralOrder(generalOrderWrapper, userAuthorisation);
-
-        return response(caseData);
+    public boolean canHandle(CallbackType callbackType, CaseType caseType, EventType eventType) {
+        return ABOUT_TO_START.equals(callbackType) && CONSENTED.equals(caseType) && GENERAL_ORDER.equals(eventType);
     }
 }

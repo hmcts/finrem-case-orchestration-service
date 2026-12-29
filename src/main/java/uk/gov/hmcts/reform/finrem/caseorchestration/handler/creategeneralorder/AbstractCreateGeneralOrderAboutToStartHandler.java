@@ -1,7 +1,12 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder;
 
+import org.slf4j.Logger;
+import uk.gov.hmcts.reform.finrem.caseorchestration.controllers.GenericAboutToStartOrSubmitCallbackResponse;
+import uk.gov.hmcts.reform.finrem.caseorchestration.handler.CallbackHandlerLogger;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackHandler;
+import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.GeneralOrderWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.IdamService;
 
@@ -20,6 +25,17 @@ public abstract class AbstractCreateGeneralOrderAboutToStartHandler extends Finr
         this.clock = clock;
     }
 
+    public GenericAboutToStartOrSubmitCallbackResponse<FinremCaseData> handle(
+        FinremCallbackRequest callbackRequest, String userAuthorisation) {
+        getLogger().info(CallbackHandlerLogger.aboutToStart(callbackRequest));
+
+        FinremCaseData caseData = callbackRequest.getFinremCaseData();
+        GeneralOrderWrapper generalOrderWrapper = caseData.getGeneralOrderWrapper();
+        initGeneralOrder(generalOrderWrapper, userAuthorisation);
+
+        return response(caseData);
+    }
+
     protected void initGeneralOrder(GeneralOrderWrapper generalOrderWrapper, String userAuthorisation) {
         generalOrderWrapper.setGeneralOrderCreatedBy(idamService.getIdamFullName(userAuthorisation));
         generalOrderWrapper.setGeneralOrderRecitals(null);
@@ -30,4 +46,6 @@ public abstract class AbstractCreateGeneralOrderAboutToStartHandler extends Finr
         generalOrderWrapper.setGeneralOrderPreviewDocument(null);
         generalOrderWrapper.setGeneralOrderAddressTo(null);
     }
+
+    protected abstract Logger getLogger();
 }
