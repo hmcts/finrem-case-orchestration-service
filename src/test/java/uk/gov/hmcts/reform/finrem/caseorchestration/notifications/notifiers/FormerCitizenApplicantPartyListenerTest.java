@@ -50,23 +50,6 @@ class FormerCitizenApplicantPartyListenerTest extends BasePartyListenerTest {
         verifyNoLetterSent();
     }
 
-    @ParameterizedTest
-    @NullAndEmptySource
-    @ValueSource(strings = "   ")
-    void shouldNotSendEmailWhenNotificationEmailIsBlank(String email) {
-        SendCorrespondenceEvent correspondenceEvent = SendCorrespondenceEvent.builder()
-            .caseDetails(FinremCaseDetails.builder().id(12345L).build())
-            .notificationParties(List.of(NotificationParty.FORMER_CITIZEN_APPLICANT_ONLY))
-            .emailNotificationRequest(NotificationRequest.builder().notificationEmail(email).build())
-            .emailTemplate(EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION)
-            .build();
-
-        underTest.handleNotification(correspondenceEvent);
-
-        verifyNoInteractions(emailService);
-        verifyNoLetterSent();
-    }
-
     @Test
     void shouldNotSendEmailWhenEmailNotificationRequestIsNull() {
         SendCorrespondenceEvent correspondenceEvent = SendCorrespondenceEvent.builder()

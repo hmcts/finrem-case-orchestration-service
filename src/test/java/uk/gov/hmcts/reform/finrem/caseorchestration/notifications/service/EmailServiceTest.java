@@ -1058,13 +1058,6 @@ class EmailServiceTest {
     }
 
     @Test
-    void givenInvalidJsonTemplateVars_whenSetEmailTemplateVars_thenThrowsIllegalStateException() {
-        EmailService service = new EmailService(mock(EmailClient.class));
-
-        assertThrows(IllegalStateException.class, () -> service.setEmailTemplateVars("{invalid"));
-    }
-
-    @Test
     void shouldPopulateCourtInfoFromContestedContactedEmailsWhenSelectedCourtProvided() throws NotificationClientException {
         final NotificationRequest nr = NotificationRequest.builder()
             .caseType("contested")

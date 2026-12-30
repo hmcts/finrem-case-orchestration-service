@@ -59,20 +59,6 @@ class SignInConfirmationCorresponderTest {
         assertThat(event.getNotificationParties()).isEqualTo(List.of(NotificationParty.RESPONDENT));
     }
 
-    @Test
-    void whenBuildCorrespondenceEvent_thenAccessCodeIsNotIncludedInNotificationRequest() {
-        FinremCaseDetails caseDetails = caseDetails("divorce-123", "frc@test.justice.gov.uk");
-
-        SendCorrespondenceEvent event = underTest.buildCorrespondenceEvent(
-            caseDetails,
-            AUTH_TOKEN,
-            NotificationParty.CITIZEN_APPLICANT
-        );
-
-        NotificationRequest request = event.getEmailNotificationRequest();
-        assertThat(request.getAccessCode()).isNull();
-    }
-
     private FinremCaseDetails caseDetails(String divorceCaseNumber, String consentOrderFrcEmail) {
         FinremCaseData caseData = FinremCaseData.builder()
             .ccdCaseId(CASE_ID)

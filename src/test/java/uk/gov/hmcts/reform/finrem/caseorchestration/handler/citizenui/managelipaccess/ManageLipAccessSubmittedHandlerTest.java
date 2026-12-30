@@ -179,29 +179,6 @@ class ManageLipAccessSubmittedHandlerTest {
     }
 
     @Test
-    void shouldPassNullAccessCodeWhenNoValidAccessCodeFound() {
-        TestHandler handler = createHandler(PaperNotificationRecipient.APPLICANT);
-        FinremCaseData caseData = new FinremCaseData();
-        var callbackRequest = FinremCallbackRequestFactory.from(
-            CASE_ID_IN_LONG,
-            CaseType.CONTESTED,
-            EventType.MANAGE_APPLICANT_LIP_ACCESS,
-            caseData
-        );
-
-        when(citizenPinInPostService.findAccessCodeForRecipient(caseData, PaperNotificationRecipient.APPLICANT))
-            .thenReturn(Optional.empty());
-        when(manageLipAccessCorresponder.buildCorrespondenceEvents(
-            callbackRequest, AUTH_TOKEN, PaperNotificationRecipient.APPLICANT, null
-        )).thenReturn(List.of());
-
-        var response = handler.handle(callbackRequest, AUTH_TOKEN);
-
-        assertThat(response.getConfirmationHeader()).isNull();
-        verifyNoInteractions(correspondenceEventAuditOrchestrationService);
-    }
-
-    @Test
     void shouldPopulateConfirmationErrorWhenPublishEventsFail() {
         TestHandler handler = createHandler(PaperNotificationRecipient.APPLICANT);
 

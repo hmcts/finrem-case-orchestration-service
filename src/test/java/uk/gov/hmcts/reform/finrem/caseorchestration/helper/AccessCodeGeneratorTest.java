@@ -179,7 +179,7 @@ class AccessCodeGeneratorTest {
     @Nested
     class TestRegenerateAccessCode {
         @Test
-        void shouldInvalidateApplicantHistoryAndAppendNewValidCode() {
+        void shouldInvalidatePreviousApplicantCodesAndAppendNewValidCode() {
             FinremCaseData data = new FinremCaseData();
             data.setApplicantAccessCodes(List.of(
                 AccessCodeCollection.builder()
@@ -192,17 +192,19 @@ class AccessCodeGeneratorTest {
 
             String newCode = AccessCodeGenerator.regenerateAccessCode(data, APPLICANT);
 
+            List<AccessCodeCollection> updatedAccessCodes = data.getApplicantAccessCodes();
+
             assertNotNull(newCode);
-            assertEquals(3, data.getApplicantAccessCodes().size());
-            assertEquals(YesOrNo.NO, data.getApplicantAccessCodes().get(0).getValue().getIsValid());
-            assertEquals(YesOrNo.NO, data.getApplicantAccessCodes().get(1).getValue().getIsValid());
-            assertEquals(YesOrNo.YES, data.getApplicantAccessCodes().get(2).getValue().getIsValid());
-            assertEquals(newCode, data.getApplicantAccessCodes().get(2).getValue().getAccessCode());
+            assertEquals(3, updatedAccessCodes.size());
+            assertEquals(YesOrNo.NO, updatedAccessCodes.get(0).getValue().getIsValid());
+            assertEquals(YesOrNo.NO, updatedAccessCodes.get(1).getValue().getIsValid());
+            assertEquals(YesOrNo.YES, updatedAccessCodes.get(2).getValue().getIsValid());
+            assertEquals(newCode, updatedAccessCodes.get(2).getValue().getAccessCode());
             assertNull(data.getRespondentAccessCodes());
         }
 
         @Test
-        void shouldInvalidateRespondentHistoryAndAppendNewValidCode() {
+        void shouldInvalidatePreviousRespondentCodesAndAppendNewValidCode() {
             FinremCaseData data = new FinremCaseData();
             data.setRespondentAccessCodes(List.of(
                 AccessCodeCollection.builder()
@@ -212,11 +214,13 @@ class AccessCodeGeneratorTest {
 
             String newCode = AccessCodeGenerator.regenerateAccessCode(data, RESPONDENT);
 
+            List<AccessCodeCollection> updatedAccessCodes = data.getRespondentAccessCodes();
+
             assertNotNull(newCode);
-            assertEquals(2, data.getRespondentAccessCodes().size());
-            assertEquals(YesOrNo.NO, data.getRespondentAccessCodes().getFirst().getValue().getIsValid());
-            assertEquals(YesOrNo.YES, data.getRespondentAccessCodes().get(1).getValue().getIsValid());
-            assertEquals(newCode, data.getRespondentAccessCodes().get(1).getValue().getAccessCode());
+            assertEquals(2, updatedAccessCodes.size());
+            assertEquals(YesOrNo.NO, updatedAccessCodes.get(0).getValue().getIsValid());
+            assertEquals(YesOrNo.YES, updatedAccessCodes.get(1).getValue().getIsValid());
+            assertEquals(newCode, updatedAccessCodes.get(1).getValue().getAccessCode());
             assertNull(data.getApplicantAccessCodes());
         }
 
