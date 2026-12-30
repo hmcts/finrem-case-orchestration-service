@@ -1048,6 +1048,23 @@ class EmailServiceTest {
     }
 
     @Test
+    void givenNewAccessCodeInviteTemplateWithBlankAccessCode_whenBuildingTemplateVars_thenOmitsAccessCode() {
+        notificationRequest.setAccessCode(" ");
+
+        Map<String, Object> returnedTemplateVars =
+            emailService.buildTemplateVars(notificationRequest, EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE.name());
+
+        assertThat(returnedTemplateVars).doesNotContainKey("accessCode");
+    }
+
+    @Test
+    void givenInvalidJsonTemplateVars_whenSetEmailTemplateVars_thenThrowsIllegalStateException() {
+        EmailService service = new EmailService(mock(EmailClient.class));
+
+        assertThrows(IllegalStateException.class, () -> service.setEmailTemplateVars("{invalid"));
+    }
+
+    @Test
     void shouldPopulateCourtInfoFromContestedContactedEmailsWhenSelectedCourtProvided() throws NotificationClientException {
         final NotificationRequest nr = NotificationRequest.builder()
             .caseType("contested")

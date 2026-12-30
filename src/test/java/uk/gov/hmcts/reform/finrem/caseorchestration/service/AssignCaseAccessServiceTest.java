@@ -286,6 +286,25 @@ public class AssignCaseAccessServiceTest extends BaseServiceTest {
     }
 
     @Test
+    public void shouldReturnNullWhenSpecifiedRoleIsNotPresent() throws JsonProcessingException {
+        when(systemUserService.getSysUserToken()).thenReturn(TEST_S2S_TOKEN);
+
+        caseDataApi.stubFor(get(urlEqualTo("/case-users?case_ids=123"))
+            .willReturn(aResponse()
+                .withStatus(HttpStatus.OK.value())
+                .withHeader(CONTENT_TYPE, APPLICATION_JSON_VALUE)
+                .withBody(mapper.writeValueAsString(generateResourceWhenApplicantRoleOnCase()))));
+
+        CaseAssignmentUserRolesResponse response = assignCaseAccessService.findAndRevokeRole(
+            "123",
+            CaseRole.CITIZEN_RESPONDENT.getCcdCode()
+        );
+
+        assertThat(response).isNull();
+        caseDataApi.verify(0, deleteRequestedFor(urlEqualTo("/case-users")));
+    }
+
+    @Test
     public void givenValidRequest_whenAddCaseRolesForUser_thenAddRoles() throws JsonProcessingException {
         final CaseUser caseUser = CaseUser.builder().caseRoles(Set.of(APPLICANT_BARRISTER_ROLE)).userId(TEST_USER_ID).build();
         caseDataApi.stubFor(put(urlEqualTo("/cases/" + CASE_ID + "/users/" + TEST_USER_ID))

@@ -1,9 +1,8 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.handler.citizenui.managelipaccess;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.finrem.caseorchestration.FinremCallbackRequestFactory;
@@ -46,16 +45,8 @@ class ManageApplicantLipAccessAboutToSubmitHandlerTest {
     @Mock
     private CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService;
 
+    @InjectMocks
     private ManageApplicantLipAccessAboutToSubmitHandler handler;
-
-    @BeforeEach
-    void setUp() {
-        handler = new ManageApplicantLipAccessAboutToSubmitHandler(
-            finremCaseDetailsMapper,
-            manageLipAccessCorresponder,
-            correspondenceEventAuditOrchestrationService
-        );
-    }
 
     @Test
     void shouldHandleAboutToSubmitForContestedManageApplicantLipAccess() {
@@ -118,13 +109,10 @@ class ManageApplicantLipAccessAboutToSubmitHandlerTest {
 
         assertThat(accessCodeCaptor.getValue()).isEqualTo(newestEntry.getAccessCode());
 
-        ArgumentCaptor<List<SendCorrespondenceEvent>> eventListCaptor = ArgumentCaptor.forClass(List.class);
-
         verify(correspondenceEventAuditOrchestrationService).createPendingAudits(
-            eventListCaptor.capture(),
-            eq(EventType.MANAGE_APPLICANT_LIP_ACCESS)
+            List.of(event),
+            EventType.MANAGE_APPLICANT_LIP_ACCESS
         );
-        assertThat(eventListCaptor.getValue()).containsExactly(event);
     }
 
     @Test
@@ -157,13 +145,10 @@ class ManageApplicantLipAccessAboutToSubmitHandlerTest {
 
         assertThat(response.getErrors()).isNullOrEmpty();
 
-        ArgumentCaptor<List<SendCorrespondenceEvent>> eventListCaptor = ArgumentCaptor.forClass(List.class);
         verify(correspondenceEventAuditOrchestrationService).createPendingAudits(
-            eventListCaptor.capture(),
-            eq(EventType.MANAGE_APPLICANT_LIP_ACCESS)
+            List.of(oldEmailEvent, inviteEvent),
+            EventType.MANAGE_APPLICANT_LIP_ACCESS
         );
-
-        assertThat(eventListCaptor.getValue()).containsExactly(oldEmailEvent, inviteEvent);
     }
 
     @Test
