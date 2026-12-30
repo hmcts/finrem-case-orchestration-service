@@ -9,8 +9,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.YesOrNo;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ConsentOrderWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CaseDataService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.GeneralOrderService;
 
@@ -20,6 +18,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.AUTH_TOKEN;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType.ABOUT_TO_SUBMIT;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.handler.creategeneralorder.AboutToSubmitHandlerTestUtils.generalOrderWrapperWithDifferentPreviewAndLatestDocuments;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType.GENERAL_ORDER;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType.GENERAL_ORDER_CONSENT_IN_CONTESTED;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType.CONTESTED;
@@ -47,7 +46,9 @@ class CreateGeneralOrderContestedAboutToSubmitHandlerTest {
 
     @Test
     void testHandleContestedCase() {
-        FinremCaseData caseData = new FinremCaseData();
+        FinremCaseData caseData = FinremCaseData.builder()
+            .generalOrderWrapper(generalOrderWrapperWithDifferentPreviewAndLatestDocuments())
+            .build();
         FinremCaseDetails caseDetails = FinremCaseDetails.builder()
             .caseType(CONTESTED)
             .data(caseData)
@@ -85,11 +86,8 @@ class CreateGeneralOrderContestedAboutToSubmitHandlerTest {
     }
 
     private FinremCaseData createCaseWithConsentOrder() {
-        ConsentOrderWrapper consentOrderWrapper = new ConsentOrderWrapper();
-        consentOrderWrapper.setConsentD81Question(YesOrNo.YES);
-
         return FinremCaseData.builder()
-            .consentOrderWrapper(consentOrderWrapper)
+            .generalOrderWrapper(generalOrderWrapperWithDifferentPreviewAndLatestDocuments())
             .build();
     }
 }
