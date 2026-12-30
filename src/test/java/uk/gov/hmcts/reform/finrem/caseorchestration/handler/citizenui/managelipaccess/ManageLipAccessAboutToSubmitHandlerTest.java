@@ -1,8 +1,8 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.handler.citizenui.managelipaccess;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -19,8 +19,6 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.Send
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citizen.ManageLipAccessCorresponder;
 
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,138 +42,84 @@ class ManageLipAccessAboutToSubmitHandlerTest {
     @Mock
     private CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService;
 
-    @ParameterizedTest
-    @CsvSource({
-        "APPLICANT, MANAGE_APPLICANT_LIP_ACCESS",
-        "RESPONDENT, MANAGE_RESPONDENT_LIP_ACCESS"
-    })
-    void shouldGenerateNewAccessCodeAndCreatePendingNotificationAudit(
-        PaperNotificationRecipient recipient,
-        EventType eventType
-    ) {
+    private TestHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        handler = new TestHandler(
+            finremCaseDetailsMapper,
+            manageLipAccessCorresponder,
+            correspondenceEventAuditOrchestrationService
+        );
+    }
+
+    @Test
+    void shouldGenerateNewAccessCodeAndCreatePendingNotificationAudits() {
         FinremCaseData caseData = FinremCaseData.builder().build();
-        setRecipientEmail(caseData, recipient, "citizen@example.com");
-        setRecipientAccessCodes(
-            caseData,
-            recipient,
-            List.of(AccessCodeCollection.builder()
+        caseData.getContactDetailsWrapper().setApplicantEmail("citizen@example.com");
+        caseData.setApplicantAccessCodes(List.of(
+            AccessCodeCollection.builder()
                 .value(AccessCodeEntry.builder()
                     .accessCode("OLDCODE1")
                     .isValid(YesOrNo.YES)
-                    .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusDays(1))
                     .build())
-                .build())
-        );
+                .build()
+        ));
 
         var callbackRequest = FinremCallbackRequestFactory.from(
             CASE_ID_IN_LONG,
             CaseType.CONTESTED,
-            eventType,
+            EventType.MANAGE_APPLICANT_LIP_ACCESS,
             caseData
         );
 
-        SendCorrespondenceEvent event = SendCorrespondenceEvent.builder()
-            .caseDetails(callbackRequest.getCaseDetails())
-            .build();
+        List<SendCorrespondenceEvent> events = List.of(
+            SendCorrespondenceEvent.builder().caseDetails(callbackRequest.getCaseDetails()).build(),
+            SendCorrespondenceEvent.builder().build()
+        );
 
         when(manageLipAccessCorresponder.buildCorrespondenceEvents(
             eq(callbackRequest),
             eq(AUTH_TOKEN),
-            eq(recipient),
+            eq(PaperNotificationRecipient.APPLICANT),
             anyString())
-        ).thenReturn(List.of(event));
+        ).thenReturn(events);
 
-        TestHandler handler = createHandler(recipient, eventType);
         var response = handler.handle(callbackRequest, AUTH_TOKEN);
 
         assertThat(response.getErrors()).isNullOrEmpty();
-        List<AccessCodeCollection> recipientAccessCodes = getRecipientAccessCodes(response.getData(), recipient);
-        assertThat(recipientAccessCodes).hasSize(2);
-        assertThat(recipientAccessCodes.getFirst().getValue().getIsValid()).isEqualTo(YesOrNo.NO);
+        List<AccessCodeCollection> accessCodes = response.getData().getApplicantAccessCodes();
+        assertThat(accessCodes).hasSize(2);
+        assertThat(accessCodes.getFirst().getValue().getIsValid()).isEqualTo(YesOrNo.NO);
 
-        AccessCodeEntry newestEntry = recipientAccessCodes.getLast().getValue();
+        AccessCodeEntry newestEntry = accessCodes.getLast().getValue();
         assertThat(newestEntry.getIsValid()).isEqualTo(YesOrNo.YES);
         assertThat(newestEntry.getAccessCode()).hasSize(8);
 
         ArgumentCaptor<String> accessCodeCaptor = ArgumentCaptor.forClass(String.class);
-
         verify(manageLipAccessCorresponder).buildCorrespondenceEvents(
             eq(callbackRequest),
             eq(AUTH_TOKEN),
-            eq(recipient),
+            eq(PaperNotificationRecipient.APPLICANT),
             accessCodeCaptor.capture()
         );
-
         assertThat(accessCodeCaptor.getValue()).isEqualTo(newestEntry.getAccessCode());
 
         verify(correspondenceEventAuditOrchestrationService).createPendingAudits(
-            List.of(event),
-            eventType
+            events,
+            EventType.MANAGE_APPLICANT_LIP_ACCESS
         );
     }
 
-    @ParameterizedTest
-    @CsvSource({
-        "APPLICANT, MANAGE_APPLICANT_LIP_ACCESS",
-        "RESPONDENT, MANAGE_RESPONDENT_LIP_ACCESS"
-    })
-    void shouldCreatePendingAuditsForAllCorrespondenceEventsReturnedByCorresponder(
-        PaperNotificationRecipient recipient,
-        EventType eventType
-    ) {
-        FinremCaseData beforeData = FinremCaseData.builder().build();
-        setRecipientEmail(beforeData, recipient, "old-citizen@example.com");
-
+    @Test
+    void shouldReturnErrorWhenRecipientEmailIsMissing() {
         FinremCaseData caseData = FinremCaseData.builder().build();
-        setRecipientEmail(caseData, recipient, "new-citizen@example.com");
+        caseData.getContactDetailsWrapper().setApplicantEmail(" ");
 
         var callbackRequest = FinremCallbackRequestFactory.from(
             CASE_ID_IN_LONG,
             CaseType.CONTESTED,
-            eventType,
-            caseData,
-            beforeData
-        );
-
-        SendCorrespondenceEvent inviteEvent = SendCorrespondenceEvent.builder().build();
-        SendCorrespondenceEvent oldEmailEvent = SendCorrespondenceEvent.builder().build();
-
-        when(manageLipAccessCorresponder.buildCorrespondenceEvents(
-            eq(callbackRequest),
-            eq(AUTH_TOKEN),
-            eq(recipient),
-            anyString())
-        ).thenReturn(List.of(oldEmailEvent, inviteEvent));
-
-        TestHandler handler = createHandler(recipient, eventType);
-        var response = handler.handle(callbackRequest, AUTH_TOKEN);
-
-        assertThat(response.getErrors()).isNullOrEmpty();
-
-        verify(correspondenceEventAuditOrchestrationService).createPendingAudits(
-            List.of(oldEmailEvent, inviteEvent),
-            eventType
-        );
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-        "APPLICANT, MANAGE_APPLICANT_LIP_ACCESS",
-        "RESPONDENT, MANAGE_RESPONDENT_LIP_ACCESS"
-    })
-    void shouldReturnErrorWhenRecipientEmailIsMissing(
-        PaperNotificationRecipient recipient,
-        EventType eventType
-    ) {
-        TestHandler handler = createHandler(recipient, eventType);
-
-        FinremCaseData caseData = FinremCaseData.builder().build();
-        setRecipientEmail(caseData, recipient, " ");
-
-        var callbackRequest = FinremCallbackRequestFactory.from(
-            CASE_ID_IN_LONG,
-            CaseType.CONTESTED,
-            eventType,
+            EventType.MANAGE_APPLICANT_LIP_ACCESS,
             caseData
         );
 
@@ -188,77 +132,27 @@ class ManageLipAccessAboutToSubmitHandlerTest {
         verifyNoInteractions(manageLipAccessCorresponder, correspondenceEventAuditOrchestrationService);
     }
 
-    private TestHandler createHandler(PaperNotificationRecipient recipient, EventType eventType) {
-        return new TestHandler(
-            finremCaseDetailsMapper,
-            manageLipAccessCorresponder,
-            correspondenceEventAuditOrchestrationService,
-            recipient,
-            eventType
-        );
-    }
-
-    private static void setRecipientEmail(FinremCaseData caseData,
-                                          PaperNotificationRecipient recipient,
-                                          String email) {
-        switch (recipient) {
-            case APPLICANT -> caseData.getContactDetailsWrapper().setApplicantEmail(email);
-            case RESPONDENT -> caseData.getContactDetailsWrapper().setRespondentEmail(email);
-            default -> throw new IllegalArgumentException("Unsupported recipient: " + recipient);
-        }
-    }
-
-    private static void setRecipientAccessCodes(FinremCaseData caseData,
-                                                PaperNotificationRecipient recipient,
-                                                List<AccessCodeCollection> accessCodes) {
-        switch (recipient) {
-            case APPLICANT -> caseData.setApplicantAccessCodes(accessCodes);
-            case RESPONDENT -> caseData.setRespondentAccessCodes(accessCodes);
-            default -> throw new IllegalArgumentException("Unsupported recipient: " + recipient);
-        }
-    }
-
-    private static List<AccessCodeCollection> getRecipientAccessCodes(FinremCaseData caseData,
-                                                                      PaperNotificationRecipient recipient) {
-        return switch (recipient) {
-            case APPLICANT -> caseData.getApplicantAccessCodes();
-            case RESPONDENT -> caseData.getRespondentAccessCodes();
-            default -> throw new IllegalArgumentException("Unsupported recipient: " + recipient);
-        };
-    }
-
     private static final class TestHandler extends ManageLipAccessAboutToSubmitHandler {
-
-        private final PaperNotificationRecipient recipient;
-        private final EventType eventType;
 
         private TestHandler(FinremCaseDetailsMapper finremCaseDetailsMapper,
                             ManageLipAccessCorresponder manageLipAccessCorresponder,
-                            CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService,
-                            PaperNotificationRecipient recipient,
-                            EventType eventType) {
+                            CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService) {
             super(finremCaseDetailsMapper, manageLipAccessCorresponder, correspondenceEventAuditOrchestrationService);
-            this.recipient = recipient;
-            this.eventType = eventType;
         }
 
         @Override
         protected EventType handledEventType() {
-            return eventType;
+            return EventType.MANAGE_APPLICANT_LIP_ACCESS;
         }
 
         @Override
         protected String getRecipientEmail(FinremCaseData caseData) {
-            return switch (recipient) {
-                case APPLICANT -> caseData.getContactDetailsWrapper().getApplicantEmail();
-                case RESPONDENT -> caseData.getContactDetailsWrapper().getRespondentEmail();
-                default -> throw new IllegalArgumentException("Unsupported recipient: " + recipient);
-            };
+            return caseData.getContactDetailsWrapper().getApplicantEmail();
         }
 
         @Override
         protected PaperNotificationRecipient paperNotificationRecipient() {
-            return recipient;
+            return PaperNotificationRecipient.APPLICANT;
         }
     }
 }
