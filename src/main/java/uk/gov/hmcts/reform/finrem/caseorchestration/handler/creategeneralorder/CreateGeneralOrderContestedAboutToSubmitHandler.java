@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.controllers.GenericAboutToStartOrSubmitCallbackResponse;
+import uk.gov.hmcts.reform.finrem.caseorchestration.handler.CallbackHandlerLogger;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackHandler;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
@@ -44,8 +45,7 @@ public class CreateGeneralOrderContestedAboutToSubmitHandler extends FinremCallb
     public GenericAboutToStartOrSubmitCallbackResponse<FinremCaseData> handle(
         FinremCallbackRequest callbackRequestWithFinremCaseDetails, String userAuthorisation) {
 
-        log.info("Contested Create General Order about to submit callback for case id: {}",
-            callbackRequestWithFinremCaseDetails.getCaseDetails().getId());
+        log.info(CallbackHandlerLogger.aboutToSubmit(callbackRequestWithFinremCaseDetails));
 
         FinremCaseDetails caseDetails = callbackRequestWithFinremCaseDetails.getCaseDetails();
         FinremCaseData caseData = caseDetails.getData();
@@ -57,8 +57,6 @@ public class CreateGeneralOrderContestedAboutToSubmitHandler extends FinremCallb
             generalOrderService.addContestedGeneralOrderToCollection(caseData);
         }
 
-        return GenericAboutToStartOrSubmitCallbackResponse.<FinremCaseData>builder()
-            .data(caseData)
-            .build();
+        return response(caseData);
     }
 }
