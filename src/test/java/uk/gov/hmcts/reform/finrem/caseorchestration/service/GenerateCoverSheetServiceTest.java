@@ -394,19 +394,6 @@ class GenerateCoverSheetServiceTest {
         assertEquals(newCoverSheet, caseDetails.getData().getBulkPrintCoversheetWrapper().getBulkPrintCoverSheetRes());
     }
 
-    private FinremCaseDetails getCaseDetails(CaseType type, YesOrNo represented) {
-        FinremCaseDetails caseDetails = getCaseDetails(YesOrNo.NO, YesOrNo.NO);
-        caseDetails.setCaseType(type);
-        ContactDetailsWrapper contactDetails = caseDetails.getData().getContactDetailsWrapper();
-        contactDetails.setApplicantRepresented(represented);
-        if (type == CaseType.CONSENTED) {
-            contactDetails.setConsentedRespondentRepresented(represented);
-        } else {
-            contactDetails.setContestedRespondentRepresented(represented);
-        }
-        return caseDetails;
-    }
-
     private FinremCaseDetails setUpCitizenUiCoverSheet(DocumentHelper.PaperNotificationRecipient recipient) {
         FinremCaseDetails caseDetails = getCaseDetails(YesOrNo.NO, YesOrNo.NO);
         caseDetails.setCaseType(CaseType.CONTESTED);
@@ -503,5 +490,18 @@ class GenerateCoverSheetServiceTest {
             .caseType(caseType)
             .data(caseData)
             .build();
+    }
+
+    private FinremCaseDetails getCaseDetails(CaseType type, YesOrNo represented) {
+        FinremCaseDetails caseDetails = getCaseDetails(YesOrNo.NO, YesOrNo.NO);
+        caseDetails.setCaseType(type);
+        ContactDetailsWrapper contactDetails = caseDetails.getData().getContactDetailsWrapper();
+        contactDetails.setApplicantRepresented(represented);
+        if (type == CaseType.CONSENTED) {
+            contactDetails.setConsentedRespondentRepresented(represented);
+        } else {
+            contactDetails.setContestedRespondentRepresented(represented);
+        }
+        return caseDetails;
     }
 }
