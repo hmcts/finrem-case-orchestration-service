@@ -165,6 +165,12 @@ test {
     filter {
         excludeTestsMatching '*.EmailNotificationIntegrationTest'
     }
+    doFirst {
+        def mockitoAgent = configurations.testRuntimeClasspath.find { it.name.contains('mockito-core') }
+        if (mockitoAgent) {
+            jvmArgs("-javaagent:${mockitoAgent.absolutePath}")
+        }
+    }
 }
 
 // before committing a change, make sure task still works
@@ -331,12 +337,24 @@ tasks.register('smoke', Test) {
     description = "Runs smoke Tests"
     testClassesDirs = sourceSets.testSmoke.output.classesDirs
     classpath = sourceSets.testSmoke.runtimeClasspath
+    doFirst {
+        def mockitoAgent = configurations.functionalRuntimeClasspath.find { it.name.contains('mockito-core') }
+        if (mockitoAgent) {
+            jvmArgs("-javaagent:${mockitoAgent.absolutePath}")
+        }
+    }
 }
 
 tasks.register('functional', Test) {
     description = "Runs functional Tests"
     setTestClassesDirs(sourceSets.functional.output.classesDirs)
     setClasspath(sourceSets.functional.runtimeClasspath)
+    doFirst {
+        def mockitoAgent = configurations.functionalRuntimeClasspath.find { it.name.contains('mockito-core') }
+        if (mockitoAgent) {
+            jvmArgs("-javaagent:${mockitoAgent.absolutePath}")
+        }
+    }
     finalizedBy 'notifyIntegrationTest'
 }
 
@@ -365,6 +383,12 @@ tasks.register('contractTest', Test) {
     setTestClassesDirs(sourceSets.contract.output.classesDirs)
     setClasspath(sourceSets.contract.runtimeClasspath)
     systemProperty 'pact.rootDir', "pacts"
+    doFirst {
+        def mockitoAgent = configurations.functionalRuntimeClasspath.find { it.name.contains('mockito-core') }
+        if (mockitoAgent) {
+            jvmArgs("-javaagent:${mockitoAgent.absolutePath}")
+        }
+    }
 }
 
 tasks.register('runAndPublishConsumerPactTests', Test) {
