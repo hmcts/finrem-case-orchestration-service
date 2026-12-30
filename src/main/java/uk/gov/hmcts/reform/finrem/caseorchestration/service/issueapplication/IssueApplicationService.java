@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.reform.finrem.caseorchestration.config.DefaultsConfiguration;
+import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.CourtDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.GenerateCoverSheetService;
@@ -21,6 +22,7 @@ public class IssueApplicationService {
     private final Clock clock;
     private final GenerateCoverSheetService generateCoverSheetService;
     private final DefaultsConfiguration defaultsConfiguration;
+    private final CourtDetailsMapper courtDetailsMapper;
 
     /**
      * Generates cover sheets for both the applicant and the respondent and attaches them to the given case.
@@ -30,6 +32,7 @@ public class IssueApplicationService {
      * @param userAuthorisation the authorisation token of the user making the request
      */
     public void generateCoverSheets(FinremCaseDetails caseDetails, String userAuthorisation) {
+        courtDetailsMapper.getCourtDetails(caseDetails.getData().getRegionWrapper().getDefaultCourtList());
         generateCoverSheetService.generateAndSetApplicantCoverSheet(caseDetails, userAuthorisation);
         generateCoverSheetService.generateAndSetRespondentCoverSheet(caseDetails, userAuthorisation);
     }
