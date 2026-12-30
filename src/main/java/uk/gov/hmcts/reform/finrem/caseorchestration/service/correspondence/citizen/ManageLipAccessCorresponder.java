@@ -57,8 +57,7 @@ public class ManageLipAccessCorresponder {
     }
 
     private boolean hasEmailChanged(String previousEmail, String currentEmail) {
-        return StringUtils.isNotBlank(previousEmail)
-            && !Strings.CI.equals(previousEmail.trim(), StringUtils.trimToEmpty(currentEmail));
+        return !Strings.CI.equals(previousEmail, StringUtils.trimToEmpty(currentEmail));
     }
 
     private NotificationParty notificationParty(PaperNotificationRecipient recipient) {

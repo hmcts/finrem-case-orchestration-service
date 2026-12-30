@@ -253,7 +253,7 @@ class ManageLipAccessSubmittedHandlerTest {
 
         assertThat(response.getConfirmationHeader()).contains("Manage LiP access completed with error");
         assertThat(response.getConfirmationBody()).contains(
-            "Access code invite notification to new email address has failed. Please send this notification manually."
+            "Notification to current citizen email address containing the new access code has failed. Please send this notification manually."
         );
         verify(correspondenceEventAuditOrchestrationService).reconcileAndPersistAudits(
             eq(callbackRequest.getCaseDetails()),

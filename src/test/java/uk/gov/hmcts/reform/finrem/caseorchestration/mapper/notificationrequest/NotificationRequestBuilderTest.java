@@ -192,6 +192,8 @@ class NotificationRequestBuilderTest {
             .vacatedHearingType("FDA")
             .dateOfIssue("2025-06-02")
             .timeOfSubmission("3:45pm")
+            .accessCode("ZXCV1234")
+            .updatedEmail("updated@example.com")
             .hasDivorceAccount(Boolean.TRUE)
             .build();
 

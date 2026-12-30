@@ -64,6 +64,8 @@ public class NotificationRequestBuilder {
     private String vacatedHearingType;
     private String dateOfIssue;
     private String timeOfSubmission;
+    private String accessCode;
+    private String updatedEmail;
     private Boolean hasDivorceAccount;
 
     /**
@@ -227,6 +229,8 @@ public class NotificationRequestBuilder {
         notificationRequest.setVacatedHearingType(vacatedHearingType);
         notificationRequest.setDateOfIssue(dateOfIssue);
         notificationRequest.setTimeOfSubmission(timeOfSubmission);
+        notificationRequest.setAccessCode(accessCode);
+        notificationRequest.setUpdatedEmail(updatedEmail);
 
         return notificationRequest;
     }
@@ -393,6 +397,16 @@ public class NotificationRequestBuilder {
 
     public NotificationRequestBuilder timeOfSubmission(String timeOfSubmission) {
         this.timeOfSubmission = timeOfSubmission;
+        return this;
+    }
+
+    public NotificationRequestBuilder accessCode(String accessCode) {
+        this.accessCode = accessCode;
+        return this;
+    }
+
+    public NotificationRequestBuilder updatedEmail(String updatedEmail) {
+        this.updatedEmail = updatedEmail;
         return this;
     }
 

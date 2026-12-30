@@ -95,8 +95,8 @@ public abstract class ManageLipAccessSubmittedHandler extends FinremSubmittedCal
 
     private String formatFailureMessage(SendCorrespondenceEvent event) {
         String notificationType = switch (event.getEmailTemplate()) {
-            case FR_CUI_EMAIL_CHANGED_CONFIRMATION -> "Email changed confirmation notification to old email address";
-            case FR_CUI_NEW_ACCESS_CODE_INVITE -> "Access code invite notification to new email address";
+            case FR_CUI_EMAIL_CHANGED_CONFIRMATION -> "Notification to old citizen email address confirming their email address changed";
+            case FR_CUI_NEW_ACCESS_CODE_INVITE -> "Notification to current citizen email address containing the new access code";
             default -> "Notification";
         };
         return "%s has failed. Please send this notification manually."

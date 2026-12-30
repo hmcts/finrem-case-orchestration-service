@@ -481,12 +481,14 @@ class EmailServiceTest {
     @Test
     void shouldBuildTemplateVarsForCitizenDocumentUploadWhenCourtNameIsSet() {
         setContestedData();
+        notificationRequest.setHasDivorceAccount(true);
         notificationRequest.setTimeOfSubmission("3:45pm");
 
         Map<String, Object> returnedTemplateVars = emailService.buildTemplateVars(notificationRequest, FR_CUI_DOCUMENTS_UPLOADED.name());
 
         assertEquals("3:45pm", returnedTemplateVars.get("timeOfSubmission"));
         assertEquals(true, returnedTemplateVars.get("hasCourtName"));
+        assertEquals(true, returnedTemplateVars.get("hasDivorceAccount"));
         assertEquals(citizenLoginUrl, returnedTemplateVars.get("citizenLoginUrl"));
     }
 
@@ -499,6 +501,7 @@ class EmailServiceTest {
 
         assertEquals("3:45pm", returnedTemplateVars.get("timeOfSubmission"));
         assertEquals(false, returnedTemplateVars.get("hasCourtName"));
+        assertEquals(false, returnedTemplateVars.get("hasDivorceAccount"));
         assertEquals(citizenLoginUrl, returnedTemplateVars.get("citizenLoginUrl"));
     }
 
@@ -1005,12 +1008,28 @@ class EmailServiceTest {
     @Test
     void givenSignInConfirmationTemplate_whenBuildingTemplateVars_thenAddsHasDivorceAccount() {
         notificationRequest.setHasDivorceAccount(true);
+        notificationRequest.setAccessCode("ACCESS1234");
 
         Map<String, Object> returnedTemplateVars =
             emailService.buildTemplateVars(notificationRequest, FR_CUI_SIGN_IN_CONFIRMATION.name());
 
         assertThat(returnedTemplateVars)
             .containsEntry("hasDivorceAccount", true)
+            .doesNotContainKey("accessCode")
+            .containsEntry("citizenLoginUrl", citizenLoginUrl);
+    }
+
+    @Test
+    void givenNewAccessCodeInviteTemplate_whenBuildingTemplateVars_thenAddsAccessCode() {
+        notificationRequest.setHasDivorceAccount(true);
+        notificationRequest.setAccessCode("ACCESS1234");
+
+        Map<String, Object> returnedTemplateVars =
+            emailService.buildTemplateVars(notificationRequest, EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE.name());
+
+        assertThat(returnedTemplateVars)
+            .containsEntry("hasDivorceAccount", true)
+            .containsEntry("accessCode", "ACCESS1234")
             .containsEntry("citizenLoginUrl", citizenLoginUrl);
     }
 

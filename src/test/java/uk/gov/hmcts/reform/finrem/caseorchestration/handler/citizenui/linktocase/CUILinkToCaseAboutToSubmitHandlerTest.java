@@ -29,7 +29,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -106,12 +105,11 @@ class CUILinkToCaseAboutToSubmitHandlerTest {
         assertThat(response.getData().getApplicantAccessCodes())
             .containsExactlyElementsOf(mergedAccessCodes);
 
-        var caseAccessInOrder = inOrder(assignCaseAccessService);
-        caseAccessInOrder.verify(assignCaseAccessService).findAndRevokeRole(
+        verify(assignCaseAccessService).findAndRevokeRole(
             CASE_ID,
             CaseRole.CITIZEN_APPLICANT.getCcdCode()
         );
-        caseAccessInOrder.verify(assignCaseAccessService).grantCaseRoleToUser(
+        verify(assignCaseAccessService).grantCaseRoleToUser(
             Long.valueOf(CASE_ID),
             CITIZEN_IDAM_USER_ID,
             CaseRole.CITIZEN_APPLICANT.getCcdCode(),

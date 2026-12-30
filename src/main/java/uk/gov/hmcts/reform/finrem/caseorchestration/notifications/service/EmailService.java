@@ -233,6 +233,10 @@ public class EmailService {
         }
         if (isCitizenTemplate(templateName)) {
             templateVars.put(CITIZEN_LOGIN_URL, citizenLoginUrl);
+            templateVars.put(
+                "hasDivorceAccount",
+                Boolean.TRUE.equals(notificationRequest.getHasDivorceAccount())
+            );
         }
         if (EmailTemplateNames.FR_CUI_DOCUMENTS_UPLOADED.name().equals(templateName)) {
             templateVars.put("timeOfSubmission", notificationRequest.getTimeOfSubmission());
@@ -240,17 +244,7 @@ public class EmailService {
             String courtName = (String) templateVars.get("courtName");
             templateVars.put("hasCourtName", StringUtils.isNotBlank(courtName));
         }
-        if (EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION.name().equals(templateName)
-            || EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE.name().equals(templateName)
-            || EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION.name().equals(templateName)) {
-            templateVars.put(
-                "hasDivorceAccount",
-                Boolean.TRUE.equals(notificationRequest.getHasDivorceAccount())
-            );
-        }
-
-        if (EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION.name().equals(templateName)
-            || EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE.name().equals(templateName)) {
+        if (EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE.name().equals(templateName)) {
             if (StringUtils.isNotBlank(notificationRequest.getAccessCode())) {
                 templateVars.put("accessCode", notificationRequest.getAccessCode());
             }
