@@ -53,8 +53,6 @@ class ManageLipAccessAboutToSubmitHandlerTest {
         PaperNotificationRecipient recipient,
         EventType eventType
     ) {
-        TestHandler handler = createHandler(recipient, eventType);
-
         FinremCaseData caseData = FinremCaseData.builder().build();
         setRecipientEmail(caseData, recipient, "citizen@example.com");
         setRecipientAccessCodes(
@@ -87,6 +85,7 @@ class ManageLipAccessAboutToSubmitHandlerTest {
             anyString())
         ).thenReturn(List.of(event));
 
+        TestHandler handler = createHandler(recipient, eventType);
         var response = handler.handle(callbackRequest, AUTH_TOKEN);
 
         assertThat(response.getErrors()).isNullOrEmpty();
@@ -124,8 +123,6 @@ class ManageLipAccessAboutToSubmitHandlerTest {
         PaperNotificationRecipient recipient,
         EventType eventType
     ) {
-        TestHandler handler = createHandler(recipient, eventType);
-
         FinremCaseData beforeData = FinremCaseData.builder().build();
         setRecipientEmail(beforeData, recipient, "old-citizen@example.com");
 
@@ -150,6 +147,7 @@ class ManageLipAccessAboutToSubmitHandlerTest {
             anyString())
         ).thenReturn(List.of(oldEmailEvent, inviteEvent));
 
+        TestHandler handler = createHandler(recipient, eventType);
         var response = handler.handle(callbackRequest, AUTH_TOKEN);
 
         assertThat(response.getErrors()).isNullOrEmpty();

@@ -30,7 +30,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.AUTH_TOKEN;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.CASE_ID_IN_LONG;
@@ -65,8 +64,6 @@ class ManageLipAccessSubmittedHandlerTest {
         PaperNotificationRecipient recipient,
         EventType eventType
     ) {
-        TestHandler handler = createHandler(recipient);
-
         FinremCaseData caseData = new FinremCaseData();
         caseData.getNotificationAuditWrapper().setNotificationEventId("tracker-123");
 
@@ -92,6 +89,7 @@ class ManageLipAccessSubmittedHandlerTest {
             "NEW12345"
         )).thenReturn(List.of(inviteEvent));
 
+        TestHandler handler = createHandler(recipient);
         handler.handle(callbackRequest, AUTH_TOKEN);
 
         assertThat(inviteEvent.getEventId()).isEqualTo(eventType.getCcdType());
@@ -126,8 +124,6 @@ class ManageLipAccessSubmittedHandlerTest {
         PaperNotificationRecipient recipient,
         EventType eventType
     ) {
-        TestHandler handler = createHandler(recipient);
-
         FinremCaseData caseData = new FinremCaseData();
         var callbackRequest = FinremCallbackRequestFactory.from(
             CASE_ID_IN_LONG,
@@ -157,6 +153,7 @@ class ManageLipAccessSubmittedHandlerTest {
             "NEW12345"
         )).thenReturn(List.of(oldEmailEvent, inviteEvent));
 
+        TestHandler handler = createHandler(recipient);
         handler.handle(callbackRequest, AUTH_TOKEN);
 
         verify(correspondenceEventAuditOrchestrationService).publishEvent(
