@@ -1,7 +1,6 @@
 package uk.gov.hmcts.reform.finrem.functional.notification;
 
 import net.serenitybdd.junit.runners.SerenityRunner;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,7 +24,6 @@ public class NotificationTests extends IntegrationTestBase {
     }
 
     @Test
-    @Ignore("This test is ignored because the notification is not working as expected. It needs to be fixed.")
     public void verifyNotifyUpdateFrcInfoIsOkay() {
         utils.validatePostSuccess(updateFrcInfoUri, "update-frc-info.json", CONTESTED_DIR);
     }
