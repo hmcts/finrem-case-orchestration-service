@@ -49,6 +49,14 @@ public class CourtDetailsMapper {
         }
     };
 
+    /**
+     * Gets the details of the court selected in the given court list.
+     *
+     * @param courtListWrapper the court list to read the selected court from
+     * @return the selected court's details, or blank details if the court is not found in the court config
+     * @throws MissingCourtException if no court is selected
+     * @throws IllegalStateException if the selected court cannot be read
+     */
     public CourtDetailsTemplateFields getCourtDetails(CourtListWrapper courtListWrapper) {
         List<Field> initialisedCourtField = getInitialisedCourtField(courtListWrapper);
 
@@ -187,7 +195,6 @@ public class CourtDetailsMapper {
             regionWrapperProcessed.getDefaultCourtListWrapper()
                 .setCourt(newlyAddedCourtList.get(0), isConsentedApplication);
         }
-
 
         return regionWrapperProcessed;
     }

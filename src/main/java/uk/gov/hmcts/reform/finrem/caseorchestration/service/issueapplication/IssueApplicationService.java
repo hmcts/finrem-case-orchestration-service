@@ -32,7 +32,10 @@ public class IssueApplicationService {
      * @param userAuthorisation the authorisation token of the user making the request
      */
     public void generateCoverSheets(FinremCaseDetails caseDetails, String userAuthorisation) {
+        //Called only to trigger a MissingCourtException if no court is selected. Represented parties on
+        //consented cases don't get a coversheet, so we can't rely on coversheet generation for this check.
         courtDetailsMapper.getCourtDetails(caseDetails.getData().getRegionWrapper().getDefaultCourtList());
+
         generateCoverSheetService.generateAndSetApplicantCoverSheet(caseDetails, userAuthorisation);
         generateCoverSheetService.generateAndSetRespondentCoverSheet(caseDetails, userAuthorisation);
     }
