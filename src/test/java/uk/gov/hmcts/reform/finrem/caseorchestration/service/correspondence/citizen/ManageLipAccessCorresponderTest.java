@@ -1,17 +1,21 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citizen;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import uk.gov.hmcts.reform.finrem.caseorchestration.FinremCallbackRequestFactory;
+import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.helper.DocumentHelper.PaperNotificationRecipient;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.notification.NotificationRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,43 +31,11 @@ class ManageLipAccessCorresponderTest {
         new ManageLipAccessCorresponder(new CitizenNotificationRequestFactory());
 
     @Test
-    void givenOldAndUpdatedEmails_whenBuildEmailChangedConfirmationEvent_thenSetsUpdatedEmailInNotificationRequest() {
-        FinremCaseDetails caseDetails = caseDetails("divorce-123", "frc@test.justice.gov.uk");
-        FinremCaseDetails caseDetailsBefore = caseDetails(null, null);
-
-        SendCorrespondenceEvent event = underTest.buildEmailChangedConfirmationEvent(
-            caseDetails,
-            caseDetailsBefore,
-            AUTH_TOKEN,
-            NotificationParty.FORMER_CITIZEN_APPLICANT_ONLY,
+    void givenEmailChanged_whenBuildCorrespondenceEvents_thenReturnsEmailChangedAndNewAccessCodeEvents() {
+        FinremCallbackRequest callbackRequest = callbackRequest(
+            PaperNotificationRecipient.APPLICANT,
             "old-applicant@example.com",
             "new-applicant@example.com"
-        );
-
-        assertThat(event.getEmailTemplate()).isEqualTo(FR_CUI_EMAIL_CHANGED_CONFIRMATION);
-        assertThat(event.getCaseDetailsBefore()).isSameAs(caseDetailsBefore);
-        assertThat(event.getNotificationParties()).containsExactly(NotificationParty.FORMER_CITIZEN_APPLICANT_ONLY);
-
-        NotificationRequest request = event.getEmailNotificationRequest();
-        assertThat(request.getNotificationEmail()).isEqualTo("old-applicant@example.com");
-        assertThat(request.getUpdatedEmail()).isEqualTo("new-applicant@example.com");
-        assertThat(request.getName()).isEqualTo("Applicant Name");
-    }
-
-    @Test
-    void givenEmailChanged_whenBuildCorrespondenceEvents_thenReturnsEmailChangedAndNewAccessCodeEvents() {
-        FinremCaseData beforeData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
-        beforeData.getContactDetailsWrapper().setApplicantEmail("old-applicant@example.com");
-
-        FinremCaseData currentData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
-        currentData.getContactDetailsWrapper().setApplicantEmail("new-applicant@example.com");
-
-        var callbackRequest = FinremCallbackRequestFactory.from(
-            CASE_ID_IN_LONG,
-            CaseType.CONTESTED,
-            EventType.MANAGE_APPLICANT_LIP_ACCESS,
-            currentData,
-            beforeData
         );
 
         List<SendCorrespondenceEvent> events = underTest.buildCorrespondenceEvents(
@@ -74,104 +46,80 @@ class ManageLipAccessCorresponderTest {
         );
 
         assertThat(events).hasSize(2);
-        assertThat(events.get(0).getEmailTemplate()).isEqualTo(FR_CUI_EMAIL_CHANGED_CONFIRMATION);
-        assertThat(events.get(0).getNotificationParties()).containsExactly(NotificationParty.FORMER_CITIZEN_APPLICANT_ONLY);
-        assertThat(events.get(1).getEmailTemplate()).isEqualTo(FR_CUI_NEW_ACCESS_CODE_INVITE);
-        assertThat(events.get(1).getNotificationParties()).containsExactly(NotificationParty.CITIZEN_APPLICANT);
-        assertThat(events.get(1).getEmailNotificationRequest().getAccessCode()).isEqualTo("CODE1234");
+
+        SendCorrespondenceEvent emailChangedEvent = events.get(0);
+        assertThat(emailChangedEvent.getEmailTemplate()).isEqualTo(FR_CUI_EMAIL_CHANGED_CONFIRMATION);
+        assertThat(emailChangedEvent.getCaseDetailsBefore()).isSameAs(callbackRequest.getCaseDetailsBefore());
+        assertThat(emailChangedEvent.getNotificationParties())
+            .containsExactly(NotificationParty.FORMER_CITIZEN_APPLICANT_ONLY);
+        NotificationRequest emailChangedRequest = emailChangedEvent.getEmailNotificationRequest();
+        assertThat(emailChangedRequest.getNotificationEmail()).isEqualTo("old-applicant@example.com");
+        assertThat(emailChangedRequest.getUpdatedEmail()).isEqualTo("new-applicant@example.com");
+        assertThat(emailChangedRequest.getName()).isEqualTo("Applicant Name");
+
+        SendCorrespondenceEvent inviteEvent = events.get(1);
+        assertThat(inviteEvent.getEmailTemplate()).isEqualTo(FR_CUI_NEW_ACCESS_CODE_INVITE);
+        assertThat(inviteEvent.getNotificationParties()).containsExactly(NotificationParty.CITIZEN_APPLICANT);
+        assertThat(inviteEvent.getEmailNotificationRequest().getAccessCode()).isEqualTo("CODE1234");
     }
 
-    @Test
-    void givenEmailUnchangedIgnoringCaseAndWhitespace_whenBuildCorrespondenceEvents_thenReturnsOnlyNewAccessCodeEvent() {
-        FinremCaseData beforeData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
-        beforeData.getContactDetailsWrapper().setRespondentEmail("  Respondent@Example.com ");
-
-        FinremCaseData currentData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
-        currentData.getContactDetailsWrapper().setRespondentEmail("respondent@example.com");
-
-        var callbackRequest = FinremCallbackRequestFactory.from(
-            CASE_ID_IN_LONG,
-            CaseType.CONTESTED,
-            EventType.MANAGE_RESPONDENT_LIP_ACCESS,
-            currentData,
-            beforeData
-        );
+    @ParameterizedTest
+    @MethodSource("singleInviteScenarios")
+    void givenNoChangeFromPreviousEmail_whenBuildCorrespondenceEvents_thenReturnsOnlyNewAccessCodeEvent(
+        PaperNotificationRecipient recipient,
+        String previousEmail,
+        String currentEmail,
+        String accessCode,
+        NotificationParty expectedParty
+    ) {
+        FinremCallbackRequest callbackRequest = callbackRequest(recipient, previousEmail, currentEmail);
 
         List<SendCorrespondenceEvent> events = underTest.buildCorrespondenceEvents(
             callbackRequest,
             AUTH_TOKEN,
-            PaperNotificationRecipient.RESPONDENT,
-            "CODE5678"
+            recipient,
+            accessCode
         );
 
         assertThat(events).hasSize(1);
         assertThat(events.getFirst().getEmailTemplate()).isEqualTo(FR_CUI_NEW_ACCESS_CODE_INVITE);
-        assertThat(events.getFirst().getNotificationParties()).containsExactly(NotificationParty.CITIZEN_RESPONDENT);
-        assertThat(events.getFirst().getEmailNotificationRequest().getAccessCode()).isEqualTo("CODE5678");
+        assertThat(events.getFirst().getNotificationParties()).containsExactly(expectedParty);
+        assertThat(events.getFirst().getEmailNotificationRequest().getAccessCode()).isEqualTo(accessCode);
     }
 
-    @Test
-    void givenNoCaseDetailsBefore_whenBuildCorrespondenceEvents_thenReturnsOnlyNewAccessCodeEvent() {
-        FinremCaseData currentData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
-        currentData.getContactDetailsWrapper().setApplicantEmail("new-applicant@example.com");
-
-        var callbackRequest = FinremCallbackRequestFactory.from(
-            CASE_ID_IN_LONG,
-            CaseType.CONTESTED,
-            EventType.MANAGE_APPLICANT_LIP_ACCESS,
-            currentData
+    private static Stream<Arguments> singleInviteScenarios() {
+        return Stream.of(
+            Arguments.of(
+                PaperNotificationRecipient.RESPONDENT,
+                "  Respondent@Example.com ",
+                "respondent@example.com",
+                "CODE5678",
+                NotificationParty.CITIZEN_RESPONDENT
+            ),
+            Arguments.of(
+                PaperNotificationRecipient.APPLICANT,
+                null,
+                "new-applicant@example.com",
+                "CODE1234",
+                NotificationParty.CITIZEN_APPLICANT
+            ),
+            Arguments.of(
+                PaperNotificationRecipient.APPLICANT,
+                "   ",
+                "new-applicant@example.com",
+                "CODE1234",
+                NotificationParty.CITIZEN_APPLICANT
+            )
         );
-
-        List<SendCorrespondenceEvent> events = underTest.buildCorrespondenceEvents(
-            callbackRequest,
-            AUTH_TOKEN,
-            PaperNotificationRecipient.APPLICANT,
-            "CODE1234"
-        );
-
-        assertThat(events).hasSize(1);
-        assertThat(events.getFirst().getEmailTemplate()).isEqualTo(FR_CUI_NEW_ACCESS_CODE_INVITE);
-        assertThat(events.getFirst().getNotificationParties()).containsExactly(NotificationParty.CITIZEN_APPLICANT);
-        assertThat(events.getFirst().getEmailNotificationRequest().getAccessCode()).isEqualTo("CODE1234");
-    }
-
-    @Test
-    void givenBlankPreviousEmail_whenBuildCorrespondenceEvents_thenReturnsOnlyNewAccessCodeEvent() {
-        FinremCaseData beforeData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
-        beforeData.getContactDetailsWrapper().setApplicantEmail("   ");
-
-        FinremCaseData currentData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
-        currentData.getContactDetailsWrapper().setApplicantEmail("new-applicant@example.com");
-
-        var callbackRequest = FinremCallbackRequestFactory.from(
-            CASE_ID_IN_LONG,
-            CaseType.CONTESTED,
-            EventType.MANAGE_APPLICANT_LIP_ACCESS,
-            currentData,
-            beforeData
-        );
-
-        List<SendCorrespondenceEvent> events = underTest.buildCorrespondenceEvents(
-            callbackRequest,
-            AUTH_TOKEN,
-            PaperNotificationRecipient.APPLICANT,
-            "CODE1234"
-        );
-
-        assertThat(events).hasSize(1);
-        assertThat(events.getFirst().getEmailTemplate()).isEqualTo(FR_CUI_NEW_ACCESS_CODE_INVITE);
-        assertThat(events.getFirst().getNotificationParties()).containsExactly(NotificationParty.CITIZEN_APPLICANT);
-        assertThat(events.getFirst().getEmailNotificationRequest().getAccessCode()).isEqualTo("CODE1234");
     }
 
     @Test
     void givenUnsupportedRecipient_whenBuildCorrespondenceEvents_thenThrowsIllegalArgumentException() {
-        FinremCaseData currentData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
-        var callbackRequest = FinremCallbackRequestFactory.from(
+        FinremCallbackRequest callbackRequest = FinremCallbackRequestFactory.from(
             CASE_ID_IN_LONG,
             CaseType.CONTESTED,
             EventType.MANAGE_APPLICANT_LIP_ACCESS,
-            currentData
+            caseData()
         );
 
         assertThatThrownBy(() -> underTest.buildCorrespondenceEvents(
@@ -182,25 +130,46 @@ class ManageLipAccessCorresponderTest {
         )).isInstanceOf(IllegalArgumentException.class);
     }
 
-    private FinremCaseDetails caseDetails(String divorceCaseNumber, String consentOrderFrcEmail) {
+    private FinremCallbackRequest callbackRequest(PaperNotificationRecipient recipient,
+                                                  String previousEmail,
+                                                  String currentEmail) {
+        FinremCaseData currentData = caseDataWithEmail(recipient, currentEmail);
+        EventType eventType = recipient == PaperNotificationRecipient.RESPONDENT
+            ? EventType.MANAGE_RESPONDENT_LIP_ACCESS
+            : EventType.MANAGE_APPLICANT_LIP_ACCESS;
+
+        if (previousEmail == null) {
+            return FinremCallbackRequestFactory.from(CASE_ID_IN_LONG, CaseType.CONTESTED, eventType, currentData);
+        }
+
+        FinremCaseData beforeData = caseDataWithEmail(recipient, previousEmail);
+        return FinremCallbackRequestFactory.from(
+            CASE_ID_IN_LONG, CaseType.CONTESTED, eventType, currentData, beforeData
+        );
+    }
+
+    private FinremCaseData caseDataWithEmail(PaperNotificationRecipient recipient, String email) {
+        FinremCaseData data = caseData();
+        if (recipient == PaperNotificationRecipient.RESPONDENT) {
+            data.getContactDetailsWrapper().setRespondentEmail(email);
+        } else {
+            data.getContactDetailsWrapper().setApplicantEmail(email);
+        }
+        return data;
+    }
+
+    private FinremCaseData caseData() {
         FinremCaseData caseData = FinremCaseData.builder()
             .ccdCaseId(CASE_ID)
             .ccdCaseType(CaseType.CONTESTED)
-            .divorceCaseNumber(divorceCaseNumber)
+            .divorceCaseNumber("divorce-123")
             .build();
 
         caseData.getContactDetailsWrapper().setApplicantFmName("Applicant");
         caseData.getContactDetailsWrapper().setApplicantLname("Name");
         caseData.getContactDetailsWrapper().setRespondentFmName("Respondent");
         caseData.getContactDetailsWrapper().setRespondentLname("Name");
-
-        caseData.getConsentOrderWrapper().setConsentOrderFrcEmail(consentOrderFrcEmail);
-
-        FinremCaseDetails caseDetails = FinremCaseDetails.builder()
-            .id(CASE_ID_IN_LONG)
-            .data(caseData)
-            .build();
-        caseDetails.setCaseType(CaseType.CONTESTED);
-        return caseDetails;
+        caseData.getConsentOrderWrapper().setConsentOrderFrcEmail("frc@test.justice.gov.uk");
+        return caseData;
     }
 }
