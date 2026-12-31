@@ -24,7 +24,7 @@ public abstract class CreateGeneralOrderAboutToSubmitHandler extends FinremCallb
             || Objects.equals(
                 getDocumentIdentity(generalOrderWrapper.getGeneralOrderPreviewDocument()),
                 getDocumentIdentity(generalOrderWrapper.getGeneralOrderLatestDocument()))) {
-            errors.add("The new generated order is missing");
+            errors.add("The new generated order is missing. Please cancel and restart the event. This can happen if the browser was refreshed while previewing the order.");
         }
     }
 

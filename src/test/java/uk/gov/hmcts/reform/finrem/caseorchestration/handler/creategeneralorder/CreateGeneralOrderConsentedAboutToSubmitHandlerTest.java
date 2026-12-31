@@ -72,7 +72,7 @@ class CreateGeneralOrderConsentedAboutToSubmitHandlerTest {
             .build());
 
         var response = handler.handle(request, AUTH_TOKEN);
-        assertThat(response.getErrors()).contains("The new generated order is missing");
+        assertThat(response.getErrors()).contains("The new generated order is missing. Please cancel and restart the event. This can happen if the browser was refreshed while previewing the order.");
     }
 
     private static Stream<Arguments> givenPreviewDocumentNotGenerated_whenHandled_shouldPopulateError() {
