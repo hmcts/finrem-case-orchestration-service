@@ -111,7 +111,7 @@ class ManageLipAccessCorresponderTest {
     }
 
     @Test
-    void givenNoCaseDetailsBefore_whenBuildCorrespondenceEvents_thenBuildsEmailChangedWithNullNotificationEmail() {
+    void givenNoCaseDetailsBefore_whenBuildCorrespondenceEvents_thenReturnsOnlyNewAccessCodeEvent() {
         FinremCaseData currentData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
         currentData.getContactDetailsWrapper().setApplicantEmail("new-applicant@example.com");
 
@@ -129,11 +129,39 @@ class ManageLipAccessCorresponderTest {
             "CODE1234"
         );
 
-        assertThat(events).hasSize(2);
-        assertThat(events.get(0).getEmailTemplate()).isEqualTo(FR_CUI_EMAIL_CHANGED_CONFIRMATION);
-        assertThat(events.get(0).getEmailNotificationRequest().getNotificationEmail()).isNull();
-        assertThat(events.get(0).getEmailNotificationRequest().getUpdatedEmail()).isEqualTo("new-applicant@example.com");
-        assertThat(events.get(1).getEmailTemplate()).isEqualTo(FR_CUI_NEW_ACCESS_CODE_INVITE);
+        assertThat(events).hasSize(1);
+        assertThat(events.getFirst().getEmailTemplate()).isEqualTo(FR_CUI_NEW_ACCESS_CODE_INVITE);
+        assertThat(events.getFirst().getNotificationParties()).containsExactly(NotificationParty.CITIZEN_APPLICANT);
+        assertThat(events.getFirst().getEmailNotificationRequest().getAccessCode()).isEqualTo("CODE1234");
+    }
+
+    @Test
+    void givenBlankPreviousEmail_whenBuildCorrespondenceEvents_thenReturnsOnlyNewAccessCodeEvent() {
+        FinremCaseData beforeData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
+        beforeData.getContactDetailsWrapper().setApplicantEmail("   ");
+
+        FinremCaseData currentData = caseDetails("divorce-123", "frc@test.justice.gov.uk").getData();
+        currentData.getContactDetailsWrapper().setApplicantEmail("new-applicant@example.com");
+
+        var callbackRequest = FinremCallbackRequestFactory.from(
+            CASE_ID_IN_LONG,
+            CaseType.CONTESTED,
+            EventType.MANAGE_APPLICANT_LIP_ACCESS,
+            currentData,
+            beforeData
+        );
+
+        List<SendCorrespondenceEvent> events = underTest.buildCorrespondenceEvents(
+            callbackRequest,
+            AUTH_TOKEN,
+            PaperNotificationRecipient.APPLICANT,
+            "CODE1234"
+        );
+
+        assertThat(events).hasSize(1);
+        assertThat(events.getFirst().getEmailTemplate()).isEqualTo(FR_CUI_NEW_ACCESS_CODE_INVITE);
+        assertThat(events.getFirst().getNotificationParties()).containsExactly(NotificationParty.CITIZEN_APPLICANT);
+        assertThat(events.getFirst().getEmailNotificationRequest().getAccessCode()).isEqualTo("CODE1234");
     }
 
     @Test
