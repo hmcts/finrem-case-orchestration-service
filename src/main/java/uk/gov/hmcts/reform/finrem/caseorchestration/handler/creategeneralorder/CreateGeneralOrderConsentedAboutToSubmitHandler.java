@@ -4,21 +4,23 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.controllers.GenericAboutToStartOrSubmitCallbackResponse;
-import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackHandler;
+import uk.gov.hmcts.reform.finrem.caseorchestration.handler.CallbackHandlerLogger;
 import uk.gov.hmcts.reform.finrem.caseorchestration.handler.FinremCallbackRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.GeneralOrderService;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType.ABOUT_TO_SUBMIT;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType.GENERAL_ORDER;
 
 @Service
 @Slf4j
-public class CreateGeneralOrderConsentedAboutToSubmitHandler extends FinremCallbackHandler {
+public class CreateGeneralOrderConsentedAboutToSubmitHandler extends CreateGeneralOrderAboutToSubmitHandler {
 
     private final GeneralOrderService generalOrderService;
 
@@ -36,17 +38,18 @@ public class CreateGeneralOrderConsentedAboutToSubmitHandler extends FinremCallb
 
     @Override
     public GenericAboutToStartOrSubmitCallbackResponse<FinremCaseData> handle(
-        FinremCallbackRequest callbackRequestWithFinremCaseDetails, String userAuthorisation) {
+        FinremCallbackRequest callbackRequest, String userAuthorisation) {
+        log.info(CallbackHandlerLogger.aboutToSubmit(callbackRequest));
 
-        log.info("Consented Create General Order about to submit callback for case id: {}",
-            callbackRequestWithFinremCaseDetails.getCaseDetails().getId());
+        FinremCaseData caseData = callbackRequest.getFinremCaseData();
 
-        FinremCaseDetails caseDetails = callbackRequestWithFinremCaseDetails.getCaseDetails();
-        FinremCaseData caseData = caseDetails.getData();
+        List<String> errors = new ArrayList<>();
+        ensureNewPreviewDocumentGenerated(callbackRequest, errors);
+        if (!errors.isEmpty()) {
+            return responseWithoutWarnings(caseData, errors);
+        }
         generalOrderService.addConsentedGeneralOrderToCollection(caseData);
 
-        return GenericAboutToStartOrSubmitCallbackResponse.<FinremCaseData>builder()
-            .data(caseData)
-            .build();
+        return response(caseData);
     }
 }
