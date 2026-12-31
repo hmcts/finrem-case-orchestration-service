@@ -37,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.AUTH_TOKEN;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.CASE_ID_IN_LONG;
@@ -331,6 +332,68 @@ class GenerateCoverSheetServiceTest {
             wrapper.getBulkPrintCoverSheetResConfidential());
     }
 
+    @Test
+    void givenConsentedAndApplicantRepresented_whenGenerateAndSet_thenNoCoverSheetAndOldOnesRemoved() {
+        when(featureToggleService.isDeleteOldBpCoversheetEnabled()).thenReturn(true);
+        FinremCaseDetails caseDetails = getCaseDetails(CaseType.CONSENTED, YesOrNo.YES);
+        BulkPrintCoversheetWrapper wrapper = caseDetails.getData().getBulkPrintCoversheetWrapper();
+        wrapper.setBulkPrintCoverSheetApp(caseDocument("http://old-public", BULK_PRINT_FILE_NAME));
+        wrapper.setBulkPrintCoverSheetAppConfidential(caseDocument("http://old-confidential", BULK_PRINT_FILE_NAME));
+
+        generateCoverSheetService.generateAndSetApplicantCoverSheet(caseDetails, AUTH_TOKEN);
+
+        assertNull(wrapper.getBulkPrintCoverSheetApp());
+        assertNull(wrapper.getBulkPrintCoverSheetAppConfidential());
+        assertThat(caseDetails.getData().getBin().getFileUrlsToBeDeleted())
+            .extracting(item -> item.getValue().getBinFileUrl())
+            .containsExactly("http://old-public", "http://old-confidential");
+        verifyNoInteractions(genericDocumentService);
+    }
+
+    @Test
+    void givenConsentedAndRespondentRepresented_whenGenerateAndSet_thenNoCoverSheetAndOldOnesRemoved() {
+        when(featureToggleService.isDeleteOldBpCoversheetEnabled()).thenReturn(true);
+        FinremCaseDetails caseDetails = getCaseDetails(CaseType.CONSENTED, YesOrNo.YES);
+        BulkPrintCoversheetWrapper wrapper = caseDetails.getData().getBulkPrintCoversheetWrapper();
+        wrapper.setBulkPrintCoverSheetRes(caseDocument("http://old-public", BULK_PRINT_FILE_NAME));
+        wrapper.setBulkPrintCoverSheetResConfidential(caseDocument("http://old-confidential", BULK_PRINT_FILE_NAME));
+
+        generateCoverSheetService.generateAndSetRespondentCoverSheet(caseDetails, AUTH_TOKEN);
+
+        assertNull(wrapper.getBulkPrintCoverSheetRes());
+        assertNull(wrapper.getBulkPrintCoverSheetResConfidential());
+        assertThat(caseDetails.getData().getBin().getFileUrlsToBeDeleted())
+            .extracting(item -> item.getValue().getBinFileUrl())
+            .containsExactly("http://old-public", "http://old-confidential");
+        verifyNoInteractions(genericDocumentService);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CONSENTED, NO", "CONTESTED, YES"})
+    void shouldStillGenerateApplicantCoverSheet(CaseType type, YesOrNo represented) {
+        FinremCaseDetails caseDetails = getCaseDetails(type, represented);
+        CaseDocument newCoverSheet = caseDocument(TEST_DOCUMENT_URL, TEST_DOCUMENT_FILENAME);
+        when(genericDocumentService.generateDocumentFromPlaceholdersMap(any(), any(), any(), any(), eq(type)))
+            .thenReturn(newCoverSheet);
+
+        generateCoverSheetService.generateAndSetApplicantCoverSheet(caseDetails, AUTH_TOKEN);
+
+        assertEquals(newCoverSheet, caseDetails.getData().getBulkPrintCoversheetWrapper().getBulkPrintCoverSheetApp());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"CONSENTED, NO", "CONTESTED, YES"})
+    void shouldStillGenerateRespondentCoverSheet(CaseType type, YesOrNo represented) {
+        FinremCaseDetails caseDetails = getCaseDetails(type, represented);
+        CaseDocument newCoverSheet = caseDocument(TEST_DOCUMENT_URL, TEST_DOCUMENT_FILENAME);
+        when(genericDocumentService.generateDocumentFromPlaceholdersMap(any(), any(), any(), any(), eq(type)))
+            .thenReturn(newCoverSheet);
+
+        generateCoverSheetService.generateAndSetRespondentCoverSheet(caseDetails, AUTH_TOKEN);
+
+        assertEquals(newCoverSheet, caseDetails.getData().getBulkPrintCoversheetWrapper().getBulkPrintCoverSheetRes());
+    }
+
     private FinremCaseDetails setUpCitizenUiCoverSheet(DocumentHelper.PaperNotificationRecipient recipient) {
         FinremCaseDetails caseDetails = getCaseDetails(YesOrNo.NO, YesOrNo.NO);
         caseDetails.setCaseType(CaseType.CONTESTED);
@@ -427,5 +490,18 @@ class GenerateCoverSheetServiceTest {
             .caseType(caseType)
             .data(caseData)
             .build();
+    }
+
+    private FinremCaseDetails getCaseDetails(CaseType type, YesOrNo represented) {
+        FinremCaseDetails caseDetails = getCaseDetails(YesOrNo.NO, YesOrNo.NO);
+        caseDetails.setCaseType(type);
+        ContactDetailsWrapper contactDetails = caseDetails.getData().getContactDetailsWrapper();
+        contactDetails.setApplicantRepresented(represented);
+        if (type == CaseType.CONSENTED) {
+            contactDetails.setConsentedRespondentRepresented(represented);
+        } else {
+            contactDetails.setContestedRespondentRepresented(represented);
+        }
+        return caseDetails;
     }
 }

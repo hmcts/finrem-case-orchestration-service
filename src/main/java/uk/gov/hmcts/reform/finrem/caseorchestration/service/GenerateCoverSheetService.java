@@ -18,9 +18,11 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.intervener.IntervenerT
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.citizenui.CitizenPinInPostService;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static java.util.Objects.nonNull;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.helper.DocumentHelper.PaperNotificationRecipient.APPLICANT;
@@ -60,11 +62,17 @@ public class GenerateCoverSheetService {
      */
     public void generateAndSetApplicantCoverSheet(FinremCaseDetails caseDetails, String authorisationToken) {
 
+        FinremCaseData caseData = caseDetails.getData();
+        if (CaseType.CONSENTED.equals(caseDetails.getCaseType())
+            && caseData.isApplicantRepresentedByASolicitor()) {
+            clearApplicantCoverSheets(caseData);
+            return;
+        }
+
         if (featureToggleService.isFinremCitizenUiEnabled()) {
             citizenPinInPostService.generatePinIfNeeded(caseDetails, APPLICANT);
         }
 
-        FinremCaseData caseData = caseDetails.getData();
         logCoverSheetGenerationAndStorage(APPLICANT, caseDetails.getCaseIdAsString());
 
         YesOrNo confidentialFlag = shouldUseCitizenUiCoverSheet(caseDetails, APPLICANT)
@@ -97,11 +105,17 @@ public class GenerateCoverSheetService {
      */
     public void generateAndSetRespondentCoverSheet(FinremCaseDetails caseDetails, String authorisationToken) {
 
+        FinremCaseData caseData = caseDetails.getData();
+        if (CaseType.CONSENTED.equals(caseDetails.getCaseType())
+            && caseData.isRespondentRepresentedByASolicitor()) {
+            clearRespondentCoverSheets(caseData);
+            return;
+        }
+
         if (featureToggleService.isFinremCitizenUiEnabled()) {
             citizenPinInPostService.generatePinIfNeeded(caseDetails, RESPONDENT);
         }
 
-        FinremCaseData caseData = caseDetails.getData();
         logCoverSheetGenerationAndStorage(RESPONDENT, caseDetails.getCaseIdAsString());
 
         YesOrNo confidentialFlag = shouldUseCitizenUiCoverSheet(caseDetails, RESPONDENT)
@@ -302,5 +316,27 @@ public class GenerateCoverSheetService {
         log.info("Generating and storing {} Bulkprint cover sheet on Case ID: {}",
             recipient,
             caseId);
+    }
+
+    private void clearApplicantCoverSheets(FinremCaseData caseData) {
+        BulkPrintCoversheetWrapper wrapper = caseData.getBulkPrintCoversheetWrapper();
+        if (featureToggleService.isDeleteOldBpCoversheetEnabled()) {
+            Stream.of(wrapper.getBulkPrintCoverSheetApp(), wrapper.getBulkPrintCoverSheetAppConfidential())
+                .filter(Objects::nonNull)
+                .forEach(caseData.getBin()::binCaseDocument);
+        }
+        wrapper.setBulkPrintCoverSheetApp(null);
+        wrapper.setBulkPrintCoverSheetAppConfidential(null);
+    }
+
+    private void clearRespondentCoverSheets(FinremCaseData caseData) {
+        BulkPrintCoversheetWrapper wrapper = caseData.getBulkPrintCoversheetWrapper();
+        if (featureToggleService.isDeleteOldBpCoversheetEnabled()) {
+            Stream.of(wrapper.getBulkPrintCoverSheetRes(), wrapper.getBulkPrintCoverSheetResConfidential())
+                .filter(Objects::nonNull)
+                .forEach(caseData.getBin()::binCaseDocument);
+        }
+        wrapper.setBulkPrintCoverSheetRes(null);
+        wrapper.setBulkPrintCoverSheetResConfidential(null);
     }
 }

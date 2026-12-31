@@ -22,6 +22,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.AssignPartiesAccessService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.service.UpdateContactDetailsNotificationService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.evidencemanagement.EvidenceManagementDeleteService;
 import uk.gov.hmcts.reform.finrem.caseorchestration.utils.retry.RetryErrorHandler;
 import uk.gov.hmcts.reform.finrem.caseorchestration.utils.retry.RetryExecutor;
 import uk.gov.hmcts.reform.finrem.caseorchestration.utils.retry.ThrowingRunnable;
@@ -67,6 +68,9 @@ class UpdateContactDetailsSubmittedHandlerTest {
     private ApplicationEventPublisher applicationEventPublisher;
     @Mock
     private AssignPartiesAccessService assignPartiesAccessService;
+    @Mock
+    private EvidenceManagementDeleteService evidenceManagementDeleteService;
+
     @Spy
     @InjectMocks
     private UpdateContactDetailsSubmittedHandler handler;
