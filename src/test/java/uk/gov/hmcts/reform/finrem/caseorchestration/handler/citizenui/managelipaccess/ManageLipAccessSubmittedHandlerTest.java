@@ -166,9 +166,9 @@ class ManageLipAccessSubmittedHandlerTest {
 
         assertThat(response.getConfirmationHeader()).contains("Manage LiP access completed with error");
         assertThat(response.getConfirmationBody())
-            .contains("Notification to old citizen email address confirming their email address changed has failed. "
+            .contains("Email change confirmation to the previous email address has failed. "
                 + "Please send this notification manually.")
-            .contains("Notification to current citizen email address containing the new access code has failed. "
+            .contains("New access code notification to the current email address has failed. "
                 + "Please send this notification manually.");
         verify(correspondenceEventAuditOrchestrationService).reconcileAndPersistAudits(
             eq(callbackRequest.getCaseDetails()),
