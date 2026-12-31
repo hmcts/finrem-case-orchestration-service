@@ -27,7 +27,6 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.searchuserrole.Sea
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -170,7 +169,19 @@ public class AssignCaseAccessService {
      * @return a response containing the result of the creator role revocation
      */
     public CaseAssignmentUserRolesResponse findAndRevokeCreatorRole(String caseIdInString) {
-        log.info("Going to find and revoke creator role for Case ID: {}", caseIdInString);
+        return findAndRevokeRole(caseIdInString, CaseRole.CREATOR.getCcdCode());
+    }
+
+    /**
+     * Finds and revokes a role for the case with the given ID.
+     *
+     * @param caseIdInString the ID of the case, as a string
+     * @param roleToRevoke   the CCD case role to revoke
+     * @return a response containing the result of the role revocation, or {@code null} if no matching
+     *     assignments were found
+     */
+    public CaseAssignmentUserRolesResponse findAndRevokeRole(String caseIdInString, String roleToRevoke) {
+        log.info("Going to find and revoke {} role for Case ID: {}", roleToRevoke, caseIdInString);
         List<CaseAssignmentUserRole> allRoles = getUserRoles(caseIdInString)
             .getCaseAssignmentUserRoles();
 
@@ -179,34 +190,29 @@ public class AssignCaseAccessService {
             return null;
         }
 
-        List<CaseAssignmentUserRole> creatorRoles = getCreatorRoles(allRoles);
+        List<CaseAssignmentUserRole> caseAssignments = getCaseRoles(allRoles, roleToRevoke);
 
-        if (creatorRoles.isEmpty()) {
-            log.info("No creator role found for Case ID: {}", caseIdInString);
+        if (caseAssignments.isEmpty()) {
+            log.info("No {} role found for Case ID: {}", roleToRevoke, caseIdInString);
             return null;
         }
 
-        if (creatorRoles.size() > 1) {
-            throw new IllegalStateException(
-                String.format("Multiple creator roles found for case ID: %s", caseIdInString));
-        }
+        List<CaseAssignmentUserRole> usersToRemove = getUsersToRemove(caseAssignments, allRoles, roleToRevoke);
 
-        Optional<CaseAssignmentUserRole> userToRemove = getUserToRemove(creatorRoles, allRoles);
-
-        if (userToRemove.isEmpty()) {
-            log.info("Applicant solicitor did not create case with ID {}", caseIdInString);
+        if (usersToRemove.isEmpty()) {
+            log.info("No {} role found for Case ID: {}", roleToRevoke, caseIdInString);
             return null;
         }
 
-        log.info("Attempting to revoke CREATOR role for case {}", caseIdInString);
-        return revokeCreatorRole(caseIdInString, userToRemove.get().getUserId());
+        log.info("Attempting to revoke {} role for case {}", roleToRevoke, caseIdInString);
+        return revokeRoles(caseIdInString, usersToRemove, roleToRevoke);
     }
 
     public boolean isCreatorRoleActiveOnCase(CaseDetails caseDetails) {
         log.info("About to start searching for creator role for Case ID: {}", caseDetails.getId());
         List<CaseAssignmentUserRole> allRoles = getUserRoles(caseDetails.getId().toString())
             .getCaseAssignmentUserRoles();
-        List<CaseAssignmentUserRole> creatorRoles = getCreatorRoles(allRoles);
+        List<CaseAssignmentUserRole> creatorRoles = getCaseRoles(allRoles, CaseRole.CREATOR.getCcdCode());
 
         if (creatorRoles.isEmpty()) {
             log.info("No creator role found for Case ID: {}", caseDetails.getId());
@@ -243,44 +249,55 @@ public class AssignCaseAccessService {
             SearchCaseAssignedUserRolesRequest.builder().caseIds(List.of(caseId)).build());
     }
 
-    private List<CaseAssignmentUserRole> getCreatorRoles(List<CaseAssignmentUserRole> allRoles) {
+    private List<CaseAssignmentUserRole> getCaseRoles(List<CaseAssignmentUserRole> allRoles, String roleToRevoke) {
         return allRoles.stream()
-            .filter(role -> role.getCaseRole().equalsIgnoreCase(CREATOR_ROLE))
+            .filter(role -> role.getCaseRole().equalsIgnoreCase(roleToRevoke))
             .toList();
     }
 
-    private Optional<CaseAssignmentUserRole> getUserToRemove(List<CaseAssignmentUserRole> creatorRoles,
-                                                             List<CaseAssignmentUserRole> allRoles) {
+    private List<CaseAssignmentUserRole> getUsersToRemove(List<CaseAssignmentUserRole> caseAssignments,
+                                                          List<CaseAssignmentUserRole> allRoles,
+                                                          String roleToRevoke) {
+        if (!CREATOR_ROLE.equalsIgnoreCase(roleToRevoke)) {
+            return caseAssignments;
+        }
+
         final Predicate<CaseAssignmentUserRole> creatorWasApplicantSolicitor = solicitorRole ->
-            solicitorRole.getUserId().equals(creatorRoles.getFirst().getUserId())
+            solicitorRole.getUserId().equals(caseAssignments.getFirst().getUserId())
                 && solicitorRole.getCaseRole().equals(APP_SOLICITOR_POLICY);
 
         return allRoles.stream()
             .filter(creatorWasApplicantSolicitor)
-            .findFirst();
+            .toList();
     }
 
-    private CaseAssignmentUserRolesResponse revokeCreatorRole(String caseId, String userId) {
+    private CaseAssignmentUserRolesResponse revokeRoles(String caseId,
+                                                        List<CaseAssignmentUserRole> usersToRemove,
+                                                        String roleToRevoke) {
 
         CaseAssignmentUserRolesRequest revokeAccessRequest = CaseAssignmentUserRolesRequest.builder()
-            .caseAssignmentUserRolesWithOrganisation(buildRevokeAccessRequest(caseId, userId)).build();
+            .caseAssignmentUserRolesWithOrganisation(buildRevokeAccessRequest(caseId, usersToRemove, roleToRevoke))
+            .build();
 
         CaseAssignmentUserRolesResponse response = caseDataApi.removeCaseUserRoles(
             systemUserService.getSysUserToken(),
             serviceAuthTokenGenerator.generate(),
             revokeAccessRequest);
 
-        log.info("{} - CCD response after Revoke Creator Role Access Request: {}", caseId, response);
+        log.info("{} - CCD response after revoke role access request: {}", caseId, response);
         return response;
     }
 
     private List<CaseAssignmentUserRoleWithOrganisation> buildRevokeAccessRequest(String caseId,
-                                                                                  String userId) {
-        return List.of(CaseAssignmentUserRoleWithOrganisation.builder()
-            .caseDataId(caseId)
-            .caseRole(CREATOR_ROLE)
-            .userId(userId)
-            .build());
+                                                                                  List<CaseAssignmentUserRole> usersToRemove,
+                                                                                  String roleToRevoke) {
+        return usersToRemove.stream()
+            .map(user -> CaseAssignmentUserRoleWithOrganisation.builder()
+                .caseDataId(caseId)
+                .caseRole(roleToRevoke)
+                .userId(user.getUserId())
+                .build())
+            .toList();
     }
 
     public String getActiveUserCaseRole(final String caseId, final String userAuthorisation) {

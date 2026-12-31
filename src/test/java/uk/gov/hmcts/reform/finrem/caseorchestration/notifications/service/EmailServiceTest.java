@@ -81,6 +81,7 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_PREPARE_FOR_HEARING_INTERVENER_SOL;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CONTESTED_VACATE_NOTIFICATION_SOLICITOR;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_DOCUMENTS_UPLOADED;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_HWF_SUCCESSFUL;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_INTERVENER_ADDED_EMAIL;
@@ -480,12 +481,14 @@ class EmailServiceTest {
     @Test
     void shouldBuildTemplateVarsForCitizenDocumentUploadWhenCourtNameIsSet() {
         setContestedData();
+        notificationRequest.setHasDivorceAccount(true);
         notificationRequest.setTimeOfSubmission("3:45pm");
 
         Map<String, Object> returnedTemplateVars = emailService.buildTemplateVars(notificationRequest, FR_CUI_DOCUMENTS_UPLOADED.name());
 
         assertEquals("3:45pm", returnedTemplateVars.get("timeOfSubmission"));
         assertEquals(true, returnedTemplateVars.get("hasCourtName"));
+        assertEquals(true, returnedTemplateVars.get("hasDivorceAccount"));
         assertEquals(citizenLoginUrl, returnedTemplateVars.get("citizenLoginUrl"));
     }
 
@@ -498,6 +501,7 @@ class EmailServiceTest {
 
         assertEquals("3:45pm", returnedTemplateVars.get("timeOfSubmission"));
         assertEquals(false, returnedTemplateVars.get("hasCourtName"));
+        assertEquals(false, returnedTemplateVars.get("hasDivorceAccount"));
         assertEquals(citizenLoginUrl, returnedTemplateVars.get("citizenLoginUrl"));
     }
 
@@ -1004,13 +1008,53 @@ class EmailServiceTest {
     @Test
     void givenSignInConfirmationTemplate_whenBuildingTemplateVars_thenAddsHasDivorceAccount() {
         notificationRequest.setHasDivorceAccount(true);
+        notificationRequest.setAccessCode("ACCESS1234");
 
         Map<String, Object> returnedTemplateVars =
             emailService.buildTemplateVars(notificationRequest, FR_CUI_SIGN_IN_CONFIRMATION.name());
 
         assertThat(returnedTemplateVars)
             .containsEntry("hasDivorceAccount", true)
+            .doesNotContainKey("accessCode")
             .containsEntry("citizenLoginUrl", citizenLoginUrl);
+    }
+
+    @Test
+    void givenNewAccessCodeInviteTemplate_whenBuildingTemplateVars_thenAddsAccessCode() {
+        notificationRequest.setHasDivorceAccount(true);
+        notificationRequest.setAccessCode("ACCESS1234");
+
+        Map<String, Object> returnedTemplateVars =
+            emailService.buildTemplateVars(notificationRequest, EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE.name());
+
+        assertThat(returnedTemplateVars)
+            .containsEntry("hasDivorceAccount", true)
+            .containsEntry("accessCode", "ACCESS1234")
+            .containsEntry("citizenLoginUrl", citizenLoginUrl);
+    }
+
+    @Test
+    void givenEmailChangedConfirmationTemplate_whenBuildingTemplateVars_thenAddsUpdatedEmail() {
+        notificationRequest.setHasDivorceAccount(true);
+        notificationRequest.setUpdatedEmail("new-applicant@example.com");
+
+        Map<String, Object> returnedTemplateVars =
+            emailService.buildTemplateVars(notificationRequest, FR_CUI_EMAIL_CHANGED_CONFIRMATION.name());
+
+        assertThat(returnedTemplateVars)
+            .containsEntry("updatedEmail", "new-applicant@example.com")
+            .containsEntry("hasDivorceAccount", true)
+            .containsEntry("citizenLoginUrl", citizenLoginUrl);
+    }
+
+    @Test
+    void givenNewAccessCodeInviteTemplateWithBlankAccessCode_whenBuildingTemplateVars_thenOmitsAccessCode() {
+        notificationRequest.setAccessCode(" ");
+
+        Map<String, Object> returnedTemplateVars =
+            emailService.buildTemplateVars(notificationRequest, EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE.name());
+
+        assertThat(returnedTemplateVars).doesNotContainKey("accessCode");
     }
 
     @Test

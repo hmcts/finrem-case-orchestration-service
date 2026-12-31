@@ -194,6 +194,10 @@ public class SendCorrespondenceEvent {
         return switch (notificationParty) {
             case APPLICANT -> "applicant";
             case RESPONDENT -> "respondent";
+            case CITIZEN_APPLICANT -> "citizen applicant";
+            case CITIZEN_RESPONDENT -> "citizen respondent";
+            case FORMER_CITIZEN_APPLICANT_ONLY -> "former citizen applicant";
+            case FORMER_CITIZEN_RESPONDENT_ONLY -> "former citizen respondent";
             case INTERVENER_ONE -> "intervener 1";
             case INTERVENER_TWO -> "intervener 2";
             case INTERVENER_THREE -> "intervener 3";

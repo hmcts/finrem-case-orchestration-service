@@ -1,9 +1,6 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citizen;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
@@ -19,11 +16,10 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.CASE_ID
 import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.CASE_ID_IN_LONG;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION;
 
-@ExtendWith(MockitoExtension.class)
 class SignInConfirmationCorresponderTest {
 
-    @InjectMocks
-    private SignInConfirmationCorresponder underTest;
+    private final SignInConfirmationCorresponder underTest =
+        new SignInConfirmationCorresponder(new CitizenNotificationRequestFactory());
 
     @Test
     void givenDivorceCaseNumberAndCourtEmail_whenBuildCorrespondenceEvent_thenBuildsExpectedEventFields() {

@@ -105,6 +105,10 @@ class CUILinkToCaseAboutToSubmitHandlerTest {
         assertThat(response.getData().getApplicantAccessCodes())
             .containsExactlyElementsOf(mergedAccessCodes);
 
+        verify(assignCaseAccessService).findAndRevokeRole(
+            CASE_ID,
+            CaseRole.CITIZEN_APPLICANT.getCcdCode()
+        );
         verify(assignCaseAccessService).grantCaseRoleToUser(
             Long.valueOf(CASE_ID),
             CITIZEN_IDAM_USER_ID,

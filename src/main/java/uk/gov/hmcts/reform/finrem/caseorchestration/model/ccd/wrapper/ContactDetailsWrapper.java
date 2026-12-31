@@ -47,6 +47,7 @@ public class ContactDetailsWrapper {
     private YesOrNo applicantResideOutsideUK;
     private String applicantPhone;
     private String applicantEmail;
+    private YesOrNo manageApplicantLipAccessUpdateEmailQuestion;
     @JsonProperty("applicantAddressConfidential")
     private YesOrNo applicantAddressHiddenFromRespondent;
     @JsonProperty("respondentFMName")
@@ -73,6 +74,7 @@ public class ContactDetailsWrapper {
     private YesOrNo respondentResideOutsideUK;
     private String respondentPhone;
     private String respondentEmail;
+    private YesOrNo manageRespondentLipAccessUpdateEmailQuestion;
     @JsonProperty("respondentAddressConfidential")
     private YesOrNo respondentAddressHiddenFromApplicant;
     // solicitorXXXX fields are for consented cases

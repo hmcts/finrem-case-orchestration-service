@@ -1,18 +1,14 @@
 package uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citizen;
 
-import org.apache.commons.lang3.StringUtils;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
-import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.wrapper.ConsentOrderWrapper;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.notification.NotificationRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.NotificationParty;
 import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
 
 import java.util.List;
 
-import static java.util.Optional.ofNullable;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_SIGN_IN_CONFIRMATION;
 
 /**
@@ -22,7 +18,10 @@ import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.
  * account to a contested Financial Remedy case.</p>
  */
 @Service
+@RequiredArgsConstructor
 public class SignInConfirmationCorresponder {
+
+    private final CitizenNotificationRequestFactory citizenNotificationRequestFactory;
 
     /**
      * Builds the correspondence event used to send the Citizen UI sign-in
@@ -36,11 +35,8 @@ public class SignInConfirmationCorresponder {
      */
     public SendCorrespondenceEvent buildCorrespondenceEvent(FinremCaseDetails caseDetails, String authToken,
                                                             NotificationParty notificationParty) {
-        NotificationRequest notificationRequest = NotificationRequest.builder()
-            .caseReferenceNumber(caseDetails.getCaseIdAsString())
-            .caseType(CaseType.CONTESTED.name().toLowerCase())
-            .contactCourtEmail(getCitizenUploadCourtEmail(caseDetails))
-            .hasDivorceAccount(StringUtils.isNotBlank(caseDetails.getData().getDivorceCaseNumber()))
+        NotificationRequest notificationRequest = citizenNotificationRequestFactory
+            .baseCitizenRequest(caseDetails, notificationParty)
             .build();
 
         return SendCorrespondenceEvent.builder()
@@ -50,13 +46,5 @@ public class SignInConfirmationCorresponder {
             .emailNotificationRequest(notificationRequest)
             .notificationParties(List.of(notificationParty))
             .build();
-    }
-
-    private String getCitizenUploadCourtEmail(FinremCaseDetails caseDetails) {
-        return ofNullable(caseDetails)
-            .map(FinremCaseDetails::getData)
-            .map(FinremCaseData::getConsentOrderWrapper)
-            .map(ConsentOrderWrapper::getConsentOrderFrcEmail)
-            .orElse("");
     }
 }

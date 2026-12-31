@@ -94,6 +94,34 @@ public final class AccessCodeGenerator {
     }
 
     /**
+     * Invalidates all existing recipient access codes and appends a newly generated valid code.
+     *
+     * <p>Intended for use where an access code must be proactively reissued (for example, caseworker
+     * manages LiP access).</p>
+     *
+     * @param caseData the case data to update
+     * @param recipient the recipient for whom to regenerate a code
+     * @return the newly generated access code
+     * @throws IllegalArgumentException if recipient is not applicant or respondent
+     */
+    public static String regenerateAccessCode(FinremCaseData caseData,
+                                              PaperNotificationRecipient recipient) {
+        String newAccessCode = generateAccessCode();
+
+        switch (recipient) {
+            case APPLICANT -> caseData.setApplicantAccessCodes(
+                appendRegeneratedAccessCode(caseData.getApplicantAccessCodes(), newAccessCode)
+            );
+            case RESPONDENT -> caseData.setRespondentAccessCodes(
+                appendRegeneratedAccessCode(caseData.getRespondentAccessCodes(), newAccessCode)
+            );
+            default -> throw new IllegalArgumentException("Unsupported recipient: " + recipient);
+        }
+
+        return newAccessCode;
+    }
+
+    /**
      * Creates a collection containing the existing entries followed by a new valid code.
      *
      * <p>The new entry records its creation time in UTC. The supplied list is not modified.
@@ -121,6 +149,33 @@ public final class AccessCodeGenerator {
         );
 
         return accessCodes;
+    }
+
+    private static List<AccessCodeCollection> appendRegeneratedAccessCode(
+        List<AccessCodeCollection> existing,
+        String newAccessCode) {
+
+        List<AccessCodeCollection> regenerated = existing == null
+            ? new ArrayList<>()
+            : new ArrayList<>(existing);
+
+        regenerated.stream()
+            .filter(Objects::nonNull)
+            .map(AccessCodeCollection::getValue)
+            .filter(Objects::nonNull)
+            .forEach(entry -> entry.setIsValid(YesOrNo.NO));
+
+        regenerated.add(
+            AccessCodeCollection.builder()
+                .value(AccessCodeEntry.builder()
+                    .accessCode(newAccessCode)
+                    .isValid(YesOrNo.YES)
+                    .createdAt(LocalDateTime.now(ZoneOffset.UTC))
+                    .build())
+                .build()
+        );
+
+        return regenerated;
     }
 
     /**

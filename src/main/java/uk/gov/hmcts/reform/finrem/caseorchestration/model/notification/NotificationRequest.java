@@ -68,6 +68,8 @@ public class NotificationRequest {
     private String vacatedHearingType;
     private String dateOfIssue;
     private String timeOfSubmission;
+    private String accessCode;
+    private String updatedEmail;
     private List<byte[]> documentContentsList;
     private Boolean hasDivorceAccount;
 }

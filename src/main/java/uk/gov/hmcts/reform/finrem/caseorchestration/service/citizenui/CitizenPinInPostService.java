@@ -64,8 +64,8 @@ public class CitizenPinInPostService {
     /**
      * Finds the recipient's access code for postal correspondence.
      *
-     * <p>Selects the first nonblank code from an activated entry in collection order.
-     * If none is available, selects the first nonblank code from a valid entry.
+     * <p>Selects the first nonblank code from a valid entry in collection order.
+     * If none is available, selects the first nonblank code from an activated entry.
      *
      * @param caseData the case data containing the access-code history
      * @param recipient the applicant or respondent receiving correspondence
@@ -90,12 +90,13 @@ public class CitizenPinInPostService {
             .filter(Objects::nonNull)
             .filter(entry -> StringUtils.isNotBlank(entry.getAccessCode()))
             .toList();
+
         return entries.stream()
-            .filter(entry -> entry.getUsedAt() != null
-                || StringUtils.isNotBlank(entry.getUserIdamID()))
+            .filter(entry -> YesOrNo.YES.equals(entry.getIsValid()))
             .findFirst()
             .or(() -> entries.stream()
-                .filter(entry -> YesOrNo.YES.equals(entry.getIsValid()))
+                .filter(entry -> entry.getUsedAt() != null
+                    || StringUtils.isNotBlank(entry.getUserIdamID()))
                 .findFirst())
             .map(AccessCodeEntry::getAccessCode)
             .filter(StringUtils::isNotBlank);

@@ -1,0 +1,211 @@
+package uk.gov.hmcts.reform.finrem.caseorchestration.handler.citizenui.managelipaccess;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import uk.gov.hmcts.reform.finrem.caseorchestration.FinremCallbackRequestFactory;
+import uk.gov.hmcts.reform.finrem.caseorchestration.ccd.callback.CallbackType;
+import uk.gov.hmcts.reform.finrem.caseorchestration.helper.DocumentHelper.PaperNotificationRecipient;
+import uk.gov.hmcts.reform.finrem.caseorchestration.mapper.FinremCaseDetailsMapper;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.EventType;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseData;
+import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames;
+import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.SendCorrespondenceEvent;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.CorrespondenceEventAuditOrchestrationService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.citizenui.CitizenPinInPostService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.correspondence.citizen.ManageLipAccessCorresponder;
+import uk.gov.hmcts.reform.finrem.caseorchestration.service.evidencemanagement.EvidenceManagementDeleteService;
+import uk.gov.hmcts.reform.finrem.caseorchestration.utils.retry.RetryExecutor;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.AUTH_TOKEN;
+import static uk.gov.hmcts.reform.finrem.caseorchestration.TestConstants.CASE_ID_IN_LONG;
+
+@ExtendWith(MockitoExtension.class)
+class ManageLipAccessSubmittedHandlerTest {
+
+    @Mock
+    private EvidenceManagementDeleteService evidenceManagementDeleteService;
+
+    @Mock
+    private RetryExecutor retryExecutor;
+
+    @Mock
+    private FinremCaseDetailsMapper finremCaseDetailsMapper;
+
+    @Mock
+    private ManageLipAccessCorresponder manageLipAccessCorresponder;
+
+    @Mock
+    private CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService;
+
+    @Mock
+    private CitizenPinInPostService citizenPinInPostService;
+
+    private TestHandler handler;
+
+    @BeforeEach
+    void setUp() {
+        handler = new TestHandler(
+            finremCaseDetailsMapper,
+            evidenceManagementDeleteService,
+            retryExecutor,
+            manageLipAccessCorresponder,
+            citizenPinInPostService,
+            correspondenceEventAuditOrchestrationService
+        );
+    }
+
+    @Test
+    void shouldPublishCorrespondenceEventsAndReconcileAudits() {
+        FinremCaseData caseData = new FinremCaseData();
+        caseData.getNotificationAuditWrapper().setNotificationEventId("tracker-123");
+
+        var callbackRequest = FinremCallbackRequestFactory.from(
+            CASE_ID_IN_LONG,
+            CaseType.CONTESTED,
+            EventType.MANAGE_APPLICANT_LIP_ACCESS,
+            caseData
+        );
+
+        when(citizenPinInPostService.findAccessCodeForRecipient(caseData, PaperNotificationRecipient.APPLICANT))
+            .thenReturn(Optional.of("NEW12345"));
+
+        SendCorrespondenceEvent oldEmailEvent = SendCorrespondenceEvent.builder()
+            .caseDetails(callbackRequest.getCaseDetails())
+            .emailTemplate(EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION)
+            .build();
+
+        SendCorrespondenceEvent inviteEvent = SendCorrespondenceEvent.builder()
+            .caseDetails(callbackRequest.getCaseDetails())
+            .emailTemplate(EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE)
+            .build();
+
+        when(manageLipAccessCorresponder.buildCorrespondenceEvents(
+            callbackRequest,
+            AUTH_TOKEN,
+            PaperNotificationRecipient.APPLICANT,
+            "NEW12345"
+        )).thenReturn(List.of(oldEmailEvent, inviteEvent));
+
+        handler.handle(callbackRequest, AUTH_TOKEN);
+
+        assertThat(oldEmailEvent.getEventId()).isEqualTo(EventType.MANAGE_APPLICANT_LIP_ACCESS.getCcdType());
+        assertThat(oldEmailEvent.getNotificationTrackerId()).isEqualTo("tracker-123");
+        assertThat(inviteEvent.getEventId()).isEqualTo(EventType.MANAGE_APPLICANT_LIP_ACCESS.getCcdType());
+        assertThat(inviteEvent.getNotificationTrackerId()).isEqualTo("tracker-123");
+
+        verify(correspondenceEventAuditOrchestrationService).publishEvent(
+            eq(oldEmailEvent),
+            anyString(),
+            any(Runnable.class)
+        );
+        verify(correspondenceEventAuditOrchestrationService).publishEvent(
+            eq(inviteEvent),
+            anyString(),
+            any(Runnable.class)
+        );
+        verify(correspondenceEventAuditOrchestrationService).reconcileAndPersistAudits(
+            eq(callbackRequest.getCaseDetails()),
+            eq("markPendingNotificationsAsSent"),
+            eq(oldEmailEvent),
+            eq(inviteEvent)
+        );
+    }
+
+    @Test
+    void shouldPopulateConfirmationErrorWhenPublishEventsFail() {
+        FinremCaseData caseData = new FinremCaseData();
+        var callbackRequest = FinremCallbackRequestFactory.from(
+            CASE_ID_IN_LONG,
+            CaseType.CONTESTED,
+            EventType.MANAGE_APPLICANT_LIP_ACCESS,
+            caseData
+        );
+
+        when(citizenPinInPostService.findAccessCodeForRecipient(caseData, PaperNotificationRecipient.APPLICANT))
+            .thenReturn(Optional.of("NEW12345"));
+
+        SendCorrespondenceEvent oldEmailEvent = SendCorrespondenceEvent.builder()
+            .caseDetails(callbackRequest.getCaseDetails())
+            .emailTemplate(EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION)
+            .build();
+
+        SendCorrespondenceEvent inviteEvent = SendCorrespondenceEvent.builder()
+            .caseDetails(callbackRequest.getCaseDetails())
+            .emailTemplate(EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE)
+            .build();
+
+        when(manageLipAccessCorresponder.buildCorrespondenceEvents(
+            callbackRequest,
+            AUTH_TOKEN,
+            PaperNotificationRecipient.APPLICANT,
+            "NEW12345"
+        )).thenReturn(List.of(oldEmailEvent, inviteEvent));
+
+        doAnswer(invocation -> {
+            Runnable onFailure = invocation.getArgument(2);
+            onFailure.run();
+            return null;
+        }).when(correspondenceEventAuditOrchestrationService)
+            .publishEvent(any(SendCorrespondenceEvent.class), anyString(), any(Runnable.class));
+
+        var response = handler.handle(callbackRequest, AUTH_TOKEN);
+
+        assertThat(response.getConfirmationHeader()).contains("Manage LiP access completed with error");
+        assertThat(response.getConfirmationBody())
+            .contains("Email change confirmation to the previous email address has failed. "
+                + "Please send this notification manually.")
+            .contains("New access code notification to the current email address has failed. "
+                + "Please send this notification manually.");
+        verify(correspondenceEventAuditOrchestrationService).reconcileAndPersistAudits(
+            eq(callbackRequest.getCaseDetails()),
+            eq("markPendingNotificationsAsSent"),
+            eq(oldEmailEvent),
+            eq(inviteEvent)
+        );
+    }
+
+    private static final class TestHandler extends ManageLipAccessSubmittedHandler {
+
+        private TestHandler(
+            FinremCaseDetailsMapper finremCaseDetailsMapper,
+            EvidenceManagementDeleteService evidenceManagementDeleteService,
+            RetryExecutor retryExecutor,
+            ManageLipAccessCorresponder manageLipAccessCorresponder,
+            CitizenPinInPostService citizenPinInPostService,
+            CorrespondenceEventAuditOrchestrationService correspondenceEventAuditOrchestrationService
+        ) {
+            super(
+                finremCaseDetailsMapper,
+                evidenceManagementDeleteService,
+                retryExecutor,
+                manageLipAccessCorresponder,
+                citizenPinInPostService,
+                correspondenceEventAuditOrchestrationService
+            );
+        }
+
+        @Override
+        public boolean canHandle(CallbackType callbackType, CaseType caseType, EventType eventType) {
+            return true;
+        }
+
+        @Override
+        protected PaperNotificationRecipient paperNotificationRecipient() {
+            return PaperNotificationRecipient.APPLICANT;
+        }
+    }
+}

@@ -20,6 +20,7 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseAssignmentUser
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseAssignmentUserRolesRequest;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseAssignmentUserRolesResource;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseAssignmentUserRolesResponse;
+import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseRole;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.CaseType;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.FinremCaseDetails;
 import uk.gov.hmcts.reform.finrem.caseorchestration.model.ccd.searchuserrole.SearchCaseAssignedUserRolesRequest;
@@ -214,6 +215,93 @@ public class AssignCaseAccessServiceTest extends BaseServiceTest {
         assertThat(response).isNull();
         response = assignCaseAccessService.findAndRevokeCreatorRole("123");
         assertThat(response).isNull();
+    }
+
+    @Test
+    public void shouldRevokeSpecifiedRoleWhenPresent() throws JsonProcessingException {
+        when(systemUserService.getSysUserToken()).thenReturn(TEST_S2S_TOKEN);
+
+        caseDataApi.stubFor(get(urlEqualTo("/case-users?case_ids=123"))
+            .willReturn(aResponse()
+                .withStatus(HttpStatus.OK.value())
+                .withHeader(CONTENT_TYPE, APPLICATION_JSON_VALUE)
+                .withBody(mapper.writeValueAsString(generateResourceWhenApplicantRoleOnCase()))));
+
+        caseDataApi.stubFor(delete(urlEqualTo("/case-users"))
+            .willReturn(aResponse()
+                .withStatus(HttpStatus.OK.value())
+                .withHeader(CONTENT_TYPE, APPLICATION_JSON_VALUE)
+                .withBody(mapper.writeValueAsString(CaseAssignmentUserRolesResponse.builder()
+                    .statusMessage("Success")
+                    .build()))));
+
+        CaseAssignmentUserRolesResponse response = assignCaseAccessService.findAndRevokeRole(
+            "123",
+            CaseRole.CITIZEN_APPLICANT.getCcdCode()
+        );
+
+        assertThat(response.getStatusMessage()).isEqualTo("Success");
+    }
+
+    @Test
+    public void shouldRevokeAllMatchingRolesWhenMultiplePresent() throws JsonProcessingException {
+        when(systemUserService.getSysUserToken()).thenReturn(TEST_S2S_TOKEN);
+
+        CaseAssignmentUserRolesResource multipleApplicantRoles = CaseAssignmentUserRolesResource.builder()
+            .caseAssignmentUserRoles(List.of(
+                CaseAssignmentUserRole.builder()
+                    .userId("user-1")
+                    .caseRole(CaseRole.CITIZEN_APPLICANT.getCcdCode())
+                    .build(),
+                CaseAssignmentUserRole.builder()
+                    .userId("user-2")
+                    .caseRole(CaseRole.CITIZEN_APPLICANT.getCcdCode())
+                    .build()
+            ))
+            .build();
+
+        caseDataApi.stubFor(get(urlEqualTo("/case-users?case_ids=123"))
+            .willReturn(aResponse()
+                .withStatus(HttpStatus.OK.value())
+                .withHeader(CONTENT_TYPE, APPLICATION_JSON_VALUE)
+                .withBody(mapper.writeValueAsString(multipleApplicantRoles))));
+
+        caseDataApi.stubFor(delete(urlEqualTo("/case-users"))
+            .willReturn(aResponse()
+                .withStatus(HttpStatus.OK.value())
+                .withHeader(CONTENT_TYPE, APPLICATION_JSON_VALUE)
+                .withBody(mapper.writeValueAsString(CaseAssignmentUserRolesResponse.builder()
+                    .statusMessage("Success")
+                    .build()))));
+
+        CaseAssignmentUserRolesResponse response = assignCaseAccessService.findAndRevokeRole(
+            "123",
+            CaseRole.CITIZEN_APPLICANT.getCcdCode()
+        );
+
+        assertThat(response.getStatusMessage()).isEqualTo("Success");
+        caseDataApi.verify(deleteRequestedFor(urlEqualTo("/case-users"))
+            .withRequestBody(WireMock.matchingJsonPath("$.case_users[0].user_id", WireMock.equalTo("user-1")))
+            .withRequestBody(WireMock.matchingJsonPath("$.case_users[1].user_id", WireMock.equalTo("user-2"))));
+    }
+
+    @Test
+    public void shouldReturnNullWhenSpecifiedRoleIsNotPresent() throws JsonProcessingException {
+        when(systemUserService.getSysUserToken()).thenReturn(TEST_S2S_TOKEN);
+
+        caseDataApi.stubFor(get(urlEqualTo("/case-users?case_ids=123"))
+            .willReturn(aResponse()
+                .withStatus(HttpStatus.OK.value())
+                .withHeader(CONTENT_TYPE, APPLICATION_JSON_VALUE)
+                .withBody(mapper.writeValueAsString(generateResourceWhenApplicantRoleOnCase()))));
+
+        CaseAssignmentUserRolesResponse response = assignCaseAccessService.findAndRevokeRole(
+            "123",
+            CaseRole.CITIZEN_RESPONDENT.getCcdCode()
+        );
+
+        assertThat(response).isNull();
+        caseDataApi.verify(0, deleteRequestedFor(urlEqualTo("/case-users")));
     }
 
     @Test
@@ -431,6 +519,18 @@ public class AssignCaseAccessServiceTest extends BaseServiceTest {
                 .caseDataId(TEST_CASE_ID)
                 .userId(TEST_USER_ID).build()
             );
+
+        return CaseAssignmentUserRolesResource.builder().caseAssignmentUserRoles(roles).build();
+    }
+
+    private CaseAssignmentUserRolesResource generateResourceWhenApplicantRoleOnCase() {
+        List<CaseAssignmentUserRole> roles = List.of(
+            CaseAssignmentUserRole.builder()
+                .caseRole(CaseRole.CITIZEN_APPLICANT.getCcdCode())
+                .caseDataId(TEST_CASE_ID)
+                .userId(TEST_USER_ID)
+                .build()
+        );
 
         return CaseAssignmentUserRolesResource.builder().caseAssignmentUserRoles(roles).build();
     }
