@@ -19,6 +19,12 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.utils.AccessCodeGenerator;
 
 import java.util.List;
 
+/**
+ * Base about-to-submit callback handler for Manage LiP Access events.
+ *
+ * <p>Validates that a citizen email address is present, regenerates the recipient's access code,
+ * and creates pending notification audit records.</p>
+ */
 @Slf4j
 public abstract class ManageLipAccessAboutToSubmitHandler extends FinremAboutToSubmitCallbackHandler {
 

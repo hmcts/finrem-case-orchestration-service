@@ -97,7 +97,7 @@ public final class AccessCodeGenerator {
      * Invalidates all existing recipient access codes and appends a newly generated valid code.
      *
      * <p>Intended for use where an access code must be proactively reissued (for example, caseworker
-     * managed LiP access reset).</p>
+     * manages LiP access).</p>
      *
      * @param caseData the case data to update
      * @param recipient the recipient for whom to regenerate a code

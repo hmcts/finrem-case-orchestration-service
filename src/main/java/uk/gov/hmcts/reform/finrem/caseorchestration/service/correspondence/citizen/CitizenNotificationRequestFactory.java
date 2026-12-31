@@ -11,8 +11,20 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.notifications.notifiers.Noti
 
 import static java.util.Optional.ofNullable;
 
+/**
+ * Builds common citizen email notification content as a {@link NotificationRequest.NotificationRequestBuilder}.
+ */
 @Service
 public class CitizenNotificationRequestFactory {
+
+    /**
+     * Creates a {@link NotificationRequest.NotificationRequestBuilder} pre-populated with
+     * common citizen notification fields for the given case and party.
+     *
+     * @param caseDetails       the case details
+     * @param notificationParty the target citizen notification party
+     * @return a pre-populated notification request builder
+     */
     public NotificationRequest.NotificationRequestBuilder baseCitizenRequest(FinremCaseDetails caseDetails,
                                                                                   NotificationParty notificationParty) {
         return NotificationRequest.builder()

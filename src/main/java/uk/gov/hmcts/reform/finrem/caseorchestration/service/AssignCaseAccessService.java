@@ -176,7 +176,9 @@ public class AssignCaseAccessService {
      * Finds and revokes a role for the case with the given ID.
      *
      * @param caseIdInString the ID of the case, as a string
-     * @return a response containing the result of the role revocation
+     * @param roleToRevoke   the CCD case role to revoke
+     * @return a response containing the result of the role revocation, or {@code null} if no matching
+     *     assignments were found
      */
     public CaseAssignmentUserRolesResponse findAndRevokeRole(String caseIdInString, String roleToRevoke) {
         log.info("Going to find and revoke {} role for Case ID: {}", roleToRevoke, caseIdInString);

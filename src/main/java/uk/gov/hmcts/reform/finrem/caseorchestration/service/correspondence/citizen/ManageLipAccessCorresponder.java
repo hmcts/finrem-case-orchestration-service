@@ -18,12 +18,29 @@ import java.util.List;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_EMAIL_CHANGED_CONFIRMATION;
 import static uk.gov.hmcts.reform.finrem.caseorchestration.notifications.domain.EmailTemplateNames.FR_CUI_NEW_ACCESS_CODE_INVITE;
 
+/**
+ * Builds correspondence events for Manage LiP Access notifications, including email-changed
+ * confirmation to a citizen's previous email address and new access code invites.
+ */
 @Service
 @RequiredArgsConstructor
 public class ManageLipAccessCorresponder {
 
     private final CitizenNotificationRequestFactory citizenNotificationRequestFactory;
 
+    /**
+     * Builds the correspondence events required for a Manage LiP Access callback.
+     *
+     * <p>If the citizen email address was not blank before and has changed, an
+     * {@code FR_CUI_EMAIL_CHANGED_CONFIRMATION} event for the former email address is included before the
+     * {@code FR_CUI_NEW_ACCESS_CODE_INVITE} event for the current email address.</p>
+     *
+     * @param callbackRequest the callback request containing current and previous case details
+     * @param authToken       the user authorisation token
+     * @param recipient       the citizen party (applicant or respondent)
+     * @param accessCode      the newly generated access code
+     * @return list of correspondence events to audit and publish
+     */
     public List<SendCorrespondenceEvent> buildCorrespondenceEvents(FinremCallbackRequest callbackRequest,
                                                                    String authToken,
                                                                    PaperNotificationRecipient recipient,
@@ -85,7 +102,7 @@ public class ManageLipAccessCorresponder {
         };
     }
 
-    public SendCorrespondenceEvent buildNewAccessCodeInviteEvent(FinremCaseDetails caseDetails,
+    private SendCorrespondenceEvent buildNewAccessCodeInviteEvent(FinremCaseDetails caseDetails,
                                                                   String authToken,
                                                                   NotificationParty notificationParty,
                                                                   String accessCode) {
@@ -103,7 +120,7 @@ public class ManageLipAccessCorresponder {
             .build();
     }
 
-    public SendCorrespondenceEvent buildEmailChangedConfirmationEvent(FinremCaseDetails caseDetails,
+    private SendCorrespondenceEvent buildEmailChangedConfirmationEvent(FinremCaseDetails caseDetails,
                                                                        FinremCaseDetails caseDetailsBefore,
                                                                        String authToken,
                                                                        NotificationParty notificationParty,

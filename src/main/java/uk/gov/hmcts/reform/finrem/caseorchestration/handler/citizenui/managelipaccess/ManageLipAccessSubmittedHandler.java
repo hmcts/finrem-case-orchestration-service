@@ -19,6 +19,12 @@ import uk.gov.hmcts.reform.finrem.caseorchestration.utils.retry.RetryExecutor;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Base submitted callback handler for Manage LiP Access events.
+ *
+ * <p>Dispatches email correspondence events for the new access code invite and reconciles notification audits. If
+ * the citizen's email address has been changed, a confirmation email is also triggered to their previous email address.</p>
+ */
 @Slf4j
 public abstract class ManageLipAccessSubmittedHandler extends FinremSubmittedCallbackHandler {
 
