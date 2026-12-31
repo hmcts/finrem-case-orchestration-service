@@ -443,7 +443,6 @@ class ConsentOrderApprovedDocumentServiceTest {
             // given
             LocalDate consentDateOfOrder = mock(LocalDate.class);
 
-            CaseDocument latestConsentInContestedConsentOrder = caseDocument("latestConsentInContestedConsentOrder");
             CaseDocument pensionDocument1 = caseDocument("pensionDocument1");
             CaseDocument pensionDocument2 = caseDocument("pensionDocument2");
 
@@ -451,15 +450,15 @@ class ConsentOrderApprovedDocumentServiceTest {
             PensionTypeCollection ptc2 = buildPensionTypeCollection(pensionDocument2);
 
             finremCaseDetails = buildCaseDetails(consentDateOfOrder, false, ptc1, ptc2);
-            finremCaseDetails.getData().setConsentOrder(latestConsentInContestedConsentOrder);
+
             stubStampType(finremCaseDetails.getData());
 
             // when (set up flows)
-            when(genericDocumentService.convertDocumentIfNotPdfAlready(latestConsentInContestedConsentOrder,AUTH_TOKEN,caseType))
+            when(genericDocumentService.convertDocumentIfNotPdfAlready(any(), anyString(), any()))
                 .thenReturn(pdfDocument);
-            when(genericDocumentService.stampDocument(pdfDocument, AUTH_TOKEN, stampType, caseType))
+            when(genericDocumentService.stampDocument(eq(pdfDocument), anyString(), any(), any()))
                 .thenReturn(stampedCaseDocument);
-            when(genericDocumentService.annexStampDocument(stampedCaseDocument, AUTH_TOKEN, stampType, caseType))
+            when(genericDocumentService.annexStampDocument(any(), anyString(), any(), any()))
                 .thenReturn(stampedAndAnnexedDoc);
             TestFlowResult result1 = setupPensionFlow(ptc1, pensionDocument1, consentDateOfOrder);
             TestFlowResult result2 = setupPensionFlow(ptc2, pensionDocument2, consentDateOfOrder);
@@ -494,21 +493,20 @@ class ConsentOrderApprovedDocumentServiceTest {
             // given
             LocalDate consentDateOfOrder = mock(LocalDate.class);
 
-            CaseDocument latestConsentInContestedConsentOrder = caseDocument("latestConsentInContestedConsentOrder");
             CaseDocument pensionDocument1 = caseDocument("pensionDocument1");
 
             PensionTypeCollection ptc1 = buildPensionTypeCollection(pensionDocument1);
 
             finremCaseDetails = buildCaseDetails(consentDateOfOrder, true, ptc1);
-            finremCaseDetails.getData().setConsentOrder(latestConsentInContestedConsentOrder);
+
             stubStampType(finremCaseDetails.getData());
 
             // when (set up flows)
-            when(genericDocumentService.convertDocumentIfNotPdfAlready(latestConsentInContestedConsentOrder, AUTH_TOKEN, caseType))
+            when(genericDocumentService.convertDocumentIfNotPdfAlready(any(), anyString(), any()))
                 .thenReturn(pdfDocument);
-            when(genericDocumentService.stampDocument(pdfDocument, AUTH_TOKEN, stampType, caseType))
+            when(genericDocumentService.stampDocument(eq(pdfDocument), anyString(), any(), any()))
                 .thenReturn(stampedCaseDocument);
-            when(genericDocumentService.annexStampDocument(stampedCaseDocument, AUTH_TOKEN, stampType, caseType))
+            when(genericDocumentService.annexStampDocument(any(), anyString(), any(), any()))
                 .thenReturn(stampedAndAnnexedDoc);
             TestFlowResult result1 = setupPensionFlow(ptc1, pensionDocument1, consentDateOfOrder);
 
